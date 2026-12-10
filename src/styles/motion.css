@@ -1,57 +1,66 @@
 /* ═══════════════════════════════════════════════════════════════
-   MOTION — scroll-scrubbed 2D/3D transitions.
-   Every value here is driven by a CSS variable the scroll loop writes:
-     --q / --x   chapter reveal / exit   (scrollStore, per chapter)
-     --p         scene pin progress       (scrollStore, [data-scene])
-     --hf        hero burst progress      (ScrollCanvas)
-     --vel       smoothed scroll velocity (scrollStore, on <html>)
-   No animation libraries: transforms only, so it all stays on the GPU.
+   V2 — no avatar. Every effect is a transform driven by a variable the
+   scroll loop writes:
+     --p  scene pin progress  ([data-scene], scrollStore)
+     --q  chapter reveal      (section ids in chapters.js)
+     --v  view reveal         ([data-view])
+     --vel smoothed scroll velocity (on <html>)
+   Sections overlap by 100vh (negative margins) so each scene opens on top
+   of the last one instead of after a blank screen.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── HERO — the name bursts apart toward the camera ─────────── */
-html.is-ready .hero-letter {
-  transform:
-    perspective(900px)
-    translate3d(calc(var(--hf, 0) * var(--dx)), calc(var(--hf, 0) * var(--dy)), calc(var(--hf, 0) * var(--dz)))
-    rotateX(calc(var(--hf, 0) * var(--rx)))
-    rotateY(calc(var(--hf, 0) * var(--ry)))
-    rotateZ(calc(var(--hf, 0) * var(--rz)));
-}
-html.hero-flying .hero-letter { transition: none; }
-html.hero-flying .hero-name-word { clip-path: none; }
+.anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
 
-/* ── CHAPTERS — copy recedes into depth as each pin releases ─ */
-.chapter:not(.chapter--work) .chapter-pin {
-  transform-origin: 50% 0%;
-  transform:
-    perspective(1400px)
-    translate3d(0, calc(var(--x, 0) * -8vh), calc(var(--x, 0) * -360px))
-    rotateX(calc(var(--x, 0) * 16deg));
-}
-/* Velocity skew: fast scrolling leans the copy like it has weight */
-.chapter-body, .craft-card, .contact-grid {
-  transform: skewY(calc(var(--vel, 0) * -2.4deg));
+/* Film grain over everything (static SVG noise, no animation) */
+.grain {
+  position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0.08; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Work: the card zoom handles the exit (see Work in Sections.jsx) */
-.chapter--work .chapter-pin { opacity: clamp(0, calc(var(--q, 0) * 14), 1); }
-
-/* ── SCENES (pinned interstitials) ──────────────────────────── */
 .scene { position: relative; z-index: 6; }
-.scene--tunnel { height: 460vh; }
-.scene--bands { height: 190vh; }
 .scene-pin {
   position: sticky; top: 0;
   height: 100vh; height: 100svh;
   overflow: hidden;
-  pointer-events: none;
 }
 
+/* Shared: letters that assemble in 3D as --q passes each one */
+.lh-word { display: inline-block; white-space: nowrap; }
+.lh-char {
+  display: inline-block;
+  --r: clamp(0, calc((var(--q, 0) - var(--a, 0)) * 10), 1);
+  transform-origin: 50% 100%;
+  transform: perspective(500px) translateY(calc((1 - var(--r)) * 0.5em)) rotateX(calc((1 - var(--r)) * -95deg));
+  opacity: var(--r);
+}
+
+/* ── HERO + ABOUT — dot name → globe ────────────────────────── */
+.dot-hero { position: relative; height: 430vh; }
+.dot-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.dot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dot-role {
+  position: absolute; left: 0; right: 0; bottom: 10vh;
+  text-align: center; font-size: 15px; font-weight: 500; color: var(--ink-2);
+  opacity: calc(1 - clamp(0, calc(var(--p, 0) * 14), 1));
+}
+html.is-ready .dot-role { animation: intro-rise 1s var(--ease-intro) 1.6s backwards; }
+.dot-role span { margin: 0 6px; opacity: 0.5; }
+html:not(.is-ready) .dot-role { opacity: 0; }
+.dot-about {
+  position: absolute; left: var(--gutter); top: 50%;
+  width: min(560px, 42vw);
+  transform: translateY(-50%) skewY(calc(var(--vel, 0) * -2deg));
+  --q: clamp(0, calc((var(--p, 0) - 0.42) / 0.3), 1);
+  opacity: calc(clamp(0, calc((var(--p, 0) - 0.4) * 20), 1) * (1 - clamp(0, calc((var(--p, 0) - 0.82) * 9), 1)));
+}
+.dot-about .heading { margin-bottom: clamp(16px, 2.6vh, 26px); }
+
 /* ── STACK TUNNEL ───────────────────────────────────────────── */
+.scene--tunnel { height: 460vh; margin-top: -100vh; z-index: 7; }
 .tunnel-iris {
   position: absolute; inset: 0;
   --open: clamp(0, calc(var(--p, 0) / 0.07), 1);
-  clip-path: circle(calc(var(--open) * 80vmax) at 50% 52%);
+  clip-path: circle(calc(var(--open) * 80vmax) at 50% 50%);
 }
 .tunnel-blink {
   position: absolute; inset: 0; overflow: hidden;
@@ -59,24 +68,19 @@ html.hero-flying .hero-name-word { clip-path: none; }
   --shut: clamp(0, calc((var(--p, 0) - 0.9) / 0.08), 1);
   clip-path: inset(calc(var(--shut) * 50%) 0 calc(var(--shut) * 50%) 0);
 }
-/* Perspective grid floor, scrolling toward the viewer */
 .tunnel-floor {
   position: absolute; left: -60%; right: -60%; bottom: -2%; height: 70%;
   transform-origin: 50% 100%;
   transform: perspective(420px) rotateX(74deg);
   background-image:
-    linear-gradient(rgba(230, 218, 206, 0.13) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(230, 218, 206, 0.13) 1px, transparent 1px);
+    linear-gradient(rgba(230, 218, 206, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 218, 206, 0.16) 1px, transparent 1px);
   background-size: 90px 90px;
   background-position: 0 calc(var(--p, 0) * 5400px);
   -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 92%);
   mask-image: linear-gradient(to top, #000 10%, transparent 92%);
 }
-.tunnel-stage {
-  position: absolute; inset: 0;
-  perspective: 700px;
-  transform-style: preserve-3d;
-}
+.tunnel-stage { position: absolute; inset: 0; perspective: 700px; transform-style: preserve-3d; }
 .tunnel-word {
   position: absolute; left: 50%; top: 46%;
   --l: clamp(0, calc((var(--p, 0) - var(--s)) / 0.2), 1);
@@ -102,7 +106,160 @@ html.hero-flying .hero-name-word { clip-path: none; }
   color: rgba(230, 218, 206, 0.55);
 }
 
-/* ── BANDS — two tape strips crossing over the camera move ──── */
+/* ── SKILLS — copy left, giant drum right ───────────────────── */
+.skills2 { position: relative; height: 280vh; margin-top: -100vh; }
+.skills2-pin {
+  display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center; gap: 4vw;
+  padding: var(--header-h) var(--gutter) 40px;
+}
+.skills2-intro { margin-top: 20px; }
+.drum {
+  position: relative;
+  font-size: clamp(40px, 5.4vw, 96px);
+  height: 6.6em;
+  perspective: 1200px;
+  -webkit-mask-image: linear-gradient(transparent 0%, #000 24%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(transparent 0%, #000 24%, #000 76%, transparent 100%);
+}
+.drum-ring {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  --rot: calc(clamp(0, calc((var(--p, 0) - 0.04) / 0.8), 1) * (var(--n) - 1) * var(--step));
+  transform: translateZ(-3.1em) rotateX(var(--rot));
+}
+.drum-item {
+  position: absolute; left: 0; right: 0; top: 50%;
+  height: 1.3em; margin-top: -0.65em;
+  display: flex; align-items: center; gap: 0.32em;
+  transform: rotateX(calc(var(--i) * var(--step) * -1)) translateZ(3.1em);
+  backface-visibility: hidden;
+  --c: max(0, cos(calc(var(--rot) - var(--i) * var(--step))));
+  --hot: clamp(0, calc((var(--c) - 0.94) * 16.6), 1);
+  opacity: calc(0.1 + 0.9 * var(--c) * var(--c) * var(--c));
+}
+.drum-item .skill-icon {
+  flex: none; display: grid; place-items: center;
+  width: 0.86em; height: 0.86em; border-radius: 0.2em;
+  color: color-mix(in srgb, var(--brand, var(--ink)) calc(var(--hot) * 100%), var(--ink));
+  background: rgba(255, 255, 255, calc(0.3 + var(--hot) * 0.65));
+}
+.drum-item .skill-icon svg { width: 0.48em; height: 0.48em; display: block; }
+.drum-name { font-family: var(--f-display); font-weight: 600; letter-spacing: -0.025em; line-height: 1; }
+.drum-group {
+  align-self: flex-start; margin-top: 0.25em;
+  font-family: var(--f-sans); font-size: 14px; font-weight: 600; color: var(--ink-3);
+  opacity: var(--hot);
+}
+
+/* ── SHUTTER — bars rise over the end of Skills ─────────────── */
+.scene--shutter { height: 160vh; margin-top: -100vh; z-index: 7; pointer-events: none; }
+.shutter-bar {
+  position: absolute; top: 0; bottom: 0;
+  left: calc(var(--i) * 100% / 7); width: calc(100% / 7 + 1px);
+  background: #0a0a0a;
+  transform-origin: 50% 100%;
+  transform: scaleY(clamp(0, calc(var(--p, 0) * 1.7 - var(--i) * 0.1), 1));
+}
+
+/* ── WORK — curved film strip on black ──────────────────────── */
+.work2 { position: relative; background: #0a0a0a; color: var(--sand); }
+.work2-pin { background: #000; }
+.work2-stage {
+  position: absolute; inset: 0; overflow: hidden;
+  background: #0a0a0a;
+  display: flex; align-items: center;
+  transform-origin: 50% 40%;
+}
+.work2-ghost {
+  position: absolute; left: 0; top: 50%;
+  font-family: var(--f-display); font-weight: 600;
+  font-size: 24vw; line-height: 1; letter-spacing: -0.04em; white-space: nowrap;
+  color: transparent; -webkit-text-stroke: 1px rgba(230, 218, 206, 0.12);
+  pointer-events: none; user-select: none;
+}
+.work2-track {
+  position: relative;
+  display: flex; align-items: center; gap: 5vw;
+  padding: var(--header-h) 14vw 0 var(--gutter);
+  will-change: transform;
+}
+.work2-intro { flex: none; width: min(40vw, 620px); }
+.work2-heading { font-size: clamp(64px, 10vw, 176px); line-height: 0.88; letter-spacing: -0.035em; color: var(--sand); }
+.work2-sub { margin-top: 28px; max-width: 32ch; font-size: 16px; line-height: 1.55; color: rgba(230, 218, 206, 0.6); }
+.film-card { flex: none; display: block; width: clamp(300px, 40vw, 680px); color: var(--sand); will-change: transform; }
+.film-media {
+  position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden;
+  background: #17171a;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.film-media img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.16); will-change: transform; }
+.film-meta { margin-top: 20px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; }
+.film-title { font-family: var(--f-display); font-weight: 600; font-size: clamp(24px, 2.3vw, 38px); letter-spacing: -0.02em; line-height: 1.05; }
+.film-kind { grid-column: 1; font-size: 14px; color: rgba(230, 218, 206, 0.6); }
+.film-tag {
+  grid-column: 2; grid-row: 1;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(230, 218, 206, 0.25);
+  font-size: 12.5px; font-weight: 600; color: rgba(230, 218, 206, 0.8); white-space: nowrap;
+}
+.film-card:hover .film-title { color: #fff; }
+
+/* ── PROCESS — slides up over Work, then deals four cards ───── */
+.process2 {
+  position: relative; z-index: 7;
+  height: 340vh; margin-top: -100vh;
+  background: var(--paper);
+  border-radius: 36px 36px 0 0;
+  box-shadow: 0 -40px 80px -30px rgba(0, 0, 0, 0.6);
+}
+.process2-pin {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--header-h) var(--gutter) 40px;
+  --cw: clamp(200px, 19vw, 300px);
+}
+.process2-heading { text-align: center; margin-bottom: 7vh; --q: calc(var(--v, 0) * 1.25 - 0.1); }
+.deck { position: relative; width: 100%; height: calc(var(--cw) * 1.38); perspective: 1800px; }
+.deck-card {
+  position: absolute; left: 50%; top: 0;
+  width: var(--cw); height: calc(var(--cw) * 1.38); margin-left: calc(var(--cw) / -2);
+  --l: clamp(0, calc((var(--p, 0) - 0.06 - var(--i) * 0.13) / 0.3), 1);
+  --e: calc(var(--l) * var(--l) * (3 - 2 * var(--l)));
+  --fx: calc((var(--i) - 1.5) * (var(--cw) + 2.2vw));
+  --fy: 0px;
+  transform-style: preserve-3d;
+  transform:
+    translate3d(calc(var(--fx) * var(--e)), calc(var(--fy) * var(--e) + (1 - var(--e)) * var(--i) * -5px), calc(sin(var(--e) * 180deg) * 180px))
+    rotateZ(calc((1 - var(--e)) * (var(--i) - 1.5) * 7deg))
+    rotateY(calc((1 - var(--e)) * 180deg));
+  z-index: calc(10 - var(--i));
+}
+.deck-face {
+  position: absolute; inset: 0; border-radius: 18px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.45);
+}
+.deck-face--back {
+  transform: rotateY(180deg);
+  background: #0a0a0a; color: var(--sand);
+  display: grid; place-items: center; overflow: hidden;
+}
+.deck-back-word {
+  font-family: var(--f-display); font-weight: 600; font-size: calc(var(--cw) * 0.3);
+  letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1px rgba(230, 218, 206, 0.5);
+  transform: rotate(-90deg); white-space: nowrap;
+}
+.deck-back-star { position: absolute; right: 18px; bottom: 14px; color: var(--red); font-size: 22px; }
+.deck-face--front {
+  background: #f7f2eb; border: 1px solid rgba(0, 0, 0, 0.06);
+  padding: calc(var(--cw) * 0.09);
+  display: flex; flex-direction: column;
+}
+.deck-num { font-family: var(--f-display); font-weight: 600; font-size: 15px; color: var(--red); }
+.deck-title { margin-top: auto; font-family: var(--f-display); font-weight: 600; font-size: calc(var(--cw) * 0.15); letter-spacing: -0.025em; line-height: 1; }
+.deck-body { margin-top: 12px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+
+/* ── BANDS — two tape strips crossing ───────────────────────── */
+.scene--bands { height: 190vh; margin-top: -100vh; z-index: 8; pointer-events: none; }
 .band {
   position: absolute; left: -20vw; width: 140vw; top: 50%;
   padding: 0.32em 0;
@@ -110,15 +267,16 @@ html.hero-flying .hero-name-word { clip-path: none; }
   font-size: clamp(30px, 4.6vw, 76px); line-height: 1; letter-spacing: -0.02em;
   white-space: nowrap; overflow: hidden;
   box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.45);
+  --in: clamp(0, calc(var(--p, 0) * 5), 1);
 }
 .band--a {
   background: #0a0a0a; color: var(--sand);
-  transform: translateY(-50%) rotate(-6deg) skewX(calc(var(--vel, 0) * -14deg));
+  transform: translateY(-50%) translateX(calc((1 - var(--in)) * 100vw)) rotate(-6deg) skewX(calc(var(--vel, 0) * -14deg));
 }
 .band--b {
   background: #f6f1ea; color: var(--ink);
   border-block: 1px solid rgba(0, 0, 0, 0.12);
-  transform: translateY(-50%) rotate(5deg) skewX(calc(var(--vel, 0) * 14deg));
+  transform: translateY(-50%) translateX(calc((1 - var(--in)) * -100vw)) rotate(5deg) skewX(calc(var(--vel, 0) * 14deg));
   z-index: -1;
 }
 .band-track { display: inline-flex; will-change: transform; }
@@ -127,92 +285,102 @@ html.hero-flying .hero-name-word { clip-path: none; }
 .band-item { display: inline-flex; align-items: center; }
 .band-star { margin: 0 0.5em; font-size: 0.6em; color: var(--red); }
 
-/* ── SKILLS — 3D drum ───────────────────────────────────────── */
-.chapter--skills .chapter-body--wide { width: min(620px, 46vw); }
-.drum {
-  position: relative;
-  margin-top: clamp(14px, 3vh, 32px);
-  font-size: clamp(30px, 3.3vw, 54px);
-  height: 6.6em;
-  perspective: 1100px;
-  -webkit-mask-image: linear-gradient(transparent 0%, #000 26%, #000 74%, transparent 100%);
-  mask-image: linear-gradient(transparent 0%, #000 26%, #000 74%, transparent 100%);
+/* ── EXPERIENCE ─────────────────────────────────────────────── */
+.exp2 { position: relative; height: 240vh; margin-top: -100vh; }
+.exp2-pin {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center; gap: 6vw;
+  padding: var(--header-h) var(--gutter) 40px;
 }
-.drum-ring {
-  position: absolute; inset: 0;
-  transform-style: preserve-3d;
-  --rot: calc(clamp(0, calc((var(--p, 0) - 0.06) / 0.64), 1) * (var(--n) - 1) * var(--step));
-  transform: translateZ(-3.1em) rotateX(var(--rot));
+.exp2-year {
+  position: absolute; right: -2vw; bottom: -8vh; z-index: -1;
+  font-family: var(--f-display); font-weight: 600; font-size: 34vw; line-height: 0.8; letter-spacing: -0.04em;
+  color: transparent; -webkit-text-stroke: 1px rgba(9, 10, 12, 0.12);
+  transform: translateY(calc((0.5 - var(--p, 0)) * 30vh));
+  pointer-events: none; user-select: none;
 }
-.drum-item {
-  position: absolute; left: 0; right: 0; top: 50%;
-  height: 1.3em; margin-top: -0.65em;
-  display: flex; align-items: center; gap: 0.36em;
-  transform: rotateX(calc(var(--i) * var(--step) * -1)) translateZ(3.1em);
-  backface-visibility: hidden;
-  --c: max(0, cos(calc(var(--rot) - var(--i) * var(--step))));
-  --hot: clamp(0, calc((var(--c) - 0.94) * 16.6), 1);
-  opacity: calc(0.12 + 0.88 * var(--c) * var(--c) * var(--c));
+.exp2-meta { display: flex; flex-wrap: wrap; gap: 18px; align-items: baseline; font-size: 14px; color: var(--ink-2); }
+.exp2-period { color: var(--red); font-weight: 600; }
+.exp2-role { font-size: clamp(44px, 7.2vw, 124px); line-height: 0.92; letter-spacing: -0.035em; margin: 18px 0 24px; }
+.exp2-list { position: relative; padding-left: 36px; }
+.exp2-line {
+  position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--ink);
+  transform-origin: 50% 0; transform: scaleY(clamp(0, calc((var(--p, 0) - 0.2) / 0.6), 1));
 }
-.drum-item .skill-icon {
-  width: 0.9em; height: 0.9em; border-radius: 0.22em;
-  color: color-mix(in srgb, var(--brand, var(--ink)) calc(var(--hot) * 100%), var(--ink));
-  background: rgba(255, 255, 255, calc(0.35 + var(--hot) * 0.6));
+.exp2-item {
+  position: relative; padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(17px, 1.4vw, 22px); font-weight: 600; letter-spacing: -0.01em; line-height: 1.35;
+  --r: clamp(0, calc((var(--p, 0) - var(--a)) * 8), 1);
+  opacity: var(--r);
+  transform: translateX(calc((1 - var(--r)) * 40px));
 }
-.drum-item .skill-icon svg { width: 0.5em; height: 0.5em; }
-.drum-name {
+.exp2-dot {
+  position: absolute; left: -36px; top: 28px; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: color-mix(in srgb, var(--red) calc(var(--r) * 100%), var(--paper));
+  transform: scale(var(--r));
+}
+
+/* ── CONTACT ────────────────────────────────────────────────── */
+.contact2 { position: relative; z-index: 6; padding: 16vh var(--gutter) 14vh; }
+.contact2 > * { --q: calc(var(--v, 0) * 1.1); }
+.contact2-huge {
   font-family: var(--f-display); font-weight: 600;
-  letter-spacing: -0.02em; line-height: 1;
+  font-size: clamp(56px, 15.5vw, 300px); line-height: 0.86; letter-spacing: -0.045em;
 }
-.drum-group {
-  align-self: flex-start; margin-top: 0.3em;
-  font-family: var(--f-sans); font-size: 13px; font-weight: 600; color: var(--ink-3);
-  opacity: var(--hot);
+.contact2-line { display: block; white-space: nowrap; }
+.contact2-line--2 { text-align: right; }
+.contact2-grid {
+  margin-top: 9vh;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 6vw; align-items: end;
 }
+.contact2-grid .contact-form { grid-column: auto; display: flex; flex-direction: column; gap: 18px; }
+.contact2 .email-link { font-size: clamp(24px, 2.6vw, 42px); }
 
-/* ── CRAFT — heading words flip up in 3D ────────────────────── */
-.flip-mask { display: inline-block; perspective: 600px; }
-.flip-word {
-  display: inline-block;
-  --r: clamp(0, calc((var(--q, 0) - var(--a, 0)) * 8), 1);
-  transform-origin: 50% 100%;
-  transform: translateY(calc((1 - var(--r)) * 0.4em)) rotateX(calc((1 - var(--r)) * -100deg));
-  opacity: var(--r);
+/* ── CURSOR LABEL ───────────────────────────────────────────── */
+.cursor-label {
+  position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none;
+  width: 0; height: 0;
 }
-
-/* ── EXPERIENCE — the card swings up off a 3D floor ─────────── */
-#experience .panel {
-  --e: clamp(0, calc((var(--q, 0) - 0.06) * 4.5), 1);
-  transform-origin: 50% 100%;
-  transform: perspective(1200px) translateY(calc((1 - var(--e)) * 16vh)) rotateX(calc((1 - var(--e)) * 64deg));
-  opacity: var(--e);
+.cursor-label span {
+  position: absolute; left: 0; top: 0;
+  display: grid; place-items: center;
+  width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 50%;
+  background: var(--red); color: #fff;
+  font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15;
+  transform: scale(0); transition: transform 0.45s var(--ease);
 }
-
-/* ── CONTACT — the heading assembles letter by letter ───────── */
-.lh-word { display: inline-block; white-space: nowrap; }
-.lh-word:not(:last-child) { margin-right: 0.24em; }
-.lh-char {
-  display: inline-block;
-  --r: clamp(0, calc((var(--q, 0) - var(--a, 0)) * 10), 1);
-  transform-origin: 50% 100%;
-  transform: perspective(500px) translateY(calc((1 - var(--r)) * 0.5em)) rotateX(calc((1 - var(--r)) * -95deg));
-  opacity: var(--r);
-}
+.cursor-label.is-on span { transform: scale(1); }
 
 /* ── PHONES ─────────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  .chapter--skills .chapter-body--wide { width: 100%; }
-  .drum { font-size: 30px; }
+  .dot-about { left: 16px; right: 16px; width: auto; top: auto; bottom: 5vh; transform: none; }
+  .dot-about { bottom: 3vh; }
+  .dot-about .heading { font-size: 30px; margin-bottom: 10px; }
+  .dot-about .manifesto { font-size: 18px; }
+  .dot-about .stats { margin-top: 14px; }
+  .skills2-pin { grid-template-columns: 1fr; align-content: center; gap: 2vh; }
+  .drum { font-size: 34px; }
   .tunnel-word { font-size: 18vw; }
   .band { font-size: 30px; }
+  .work2-intro { width: 78vw; }
+  .film-card { width: 78vw; }
+  .process2-pin { --cw: 40vw; }
+  .deck { height: calc(var(--cw) * 2.76 + 4vw); }
+  .deck-card {
+    top: 50%; margin-top: calc(var(--cw) * -0.69);
+    --fx: calc((var(--col) - 0.5) * (var(--cw) + 4vw));
+    --fy: calc((var(--row) - 0.5) * (var(--cw) * 1.38 + 4vw));
+  }
+  .deck-body { font-size: 12px; }
+  .exp2-pin { grid-template-columns: 1fr; align-content: center; gap: 4vh; }
+  .contact2-grid { grid-template-columns: 1fr; }
 }
 
-/* ── REDUCED MOTION — final states, no depth travel ─────────── */
 @media (prefers-reduced-motion: reduce) {
-  .chapter:not(.chapter--work) .chapter-pin,
-  .chapter-body, .craft-card, .contact-grid,
-  #experience .panel, .flip-word, .lh-char { transform: none !important; opacity: 1 !important; }
+  .lh-char, .tunnel-line-row > span, .exp2-item { transform: none !important; opacity: 1 !important; }
   .tunnel-word { display: none; }
   .tunnel-line { --r: 1; }
-  .tunnel-line-row > span { transform: none !important; }
 }

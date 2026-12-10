@@ -1,480 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import { about, contact, craft, experience, profile, skills, work } from '../content'
-import { CHAPTERS } from '../chapters'
-import { store } from '../scrollStore'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { contact, experience, process, profile, skills, work } from '../content'
+import { store, subscribe } from '../scrollStore'
 import { GithubIcon, LinkedinIcon } from './Icons'
 import { DepthCard } from '../webgl/DepthCard'
 import { SKILL_ICONS } from '../skillIcons'
 
-/** reveal threshold: element fades in as the section's --q passes `a` */
-const at = (a) => ({ '--a': a })
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
-function chapterStyle(id) {
-  const c = CHAPTERS.find((x) => x.id === id)
-  return c?.vh ? { '--h': c.vh } : undefined
-}
-
-/** Words that brighten one by one as you scroll */
-function Words({ text, from, to }) {
-  const tokens = text.split(/\s+/)
-  return tokens.map((w, i) => (
-    <span key={i} className="w" style={at((from + ((to - from) * i) / tokens.length).toFixed(3))}>
-      {w}{' '}
-    </span>
-  ))
-}
-
-/* ── HERO — only the split name over the cutout ───────────── */
-export function Hero() {
-  return (
-    <section id="hero" className="chapter chapter--hero" aria-label={`${profile.name} — ${profile.role}`}>
-      <h1 className="sr-only">{profile.name}, {profile.role}</h1>
-    </section>
-  )
-}
-
-/* ── ABOUT ─────────────────────────────────────────────────── */
-export function About() {
-  return (
-    <section id="about" className="chapter chapter--right" style={chapterStyle('about')} aria-label="About">
-      <div className="chapter-pin">
-        <div className="chapter-body">
-          <h2 className="heading about-heading rv" style={at(0.02)}>{about.heading}</h2>
-          <p className="manifesto">
-            <Words text={about.manifesto} from={0.1} to={0.6} />
-          </p>
-          <dl className="stats">
-            {about.stats.map((s, i) => (
-              <div key={s.label} className="stat rv" style={at(0.6 + i * 0.05)}>
-                <dt className="stat-value">{s.value}</dt>
-                <dd className="stat-label">{s.label}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/* ── SKILLS — three columns of icon + name ────────────────── */
-function SkillIcon({ name }) {
-  const icon = SKILL_ICONS[name]
-  if (!icon) return <span className="skill-icon" aria-hidden="true" />
-  return (
-    <span className="skill-icon" style={{ '--brand': icon.color }} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        {icon.stroke ? (
-          <path d={icon.path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <path d={icon.path} fill="currentColor" />
-        )}
-      </svg>
-    </span>
-  )
-}
-
-/** Flat list of every skill with its group, for the drum */
-const SKILL_ITEMS = skills.groups.flatMap((g) => g.items.map((name) => ({ name, group: g.label })))
-const DRUM_STEP = 360 / SKILL_ITEMS.length
-
-export function Skills() {
-  return (
-    <section
-      id="skills"
-      className="chapter chapter--left chapter--skills"
-      style={{ ...chapterStyle('skills'), '--n': SKILL_ITEMS.length, '--step': `${DRUM_STEP}deg` }}
-      data-scene
-      aria-label="Skills"
-    >
-      <div className="chapter-pin">
-        <div className="chapter-body chapter-body--wide">
-          <h2 className="heading rv" style={at(0.02)}>{skills.heading}</h2>
-          <p className="skills-intro rv" style={at(0.08)}>{skills.intro}</p>
-
-          {/* Every skill sits on a cylinder; scrolling rolls it toward you */}
-          <div className="drum rv" style={at(0.12)}>
-            <ul className="drum-ring">
-              {SKILL_ITEMS.map((it, i) => (
-                <li key={it.name} className="drum-item" style={{ '--i': i }}>
-                  <SkillIcon name={it.name} />
-                  <span className="drum-name">{it.name}</span>
-                  <span className="drum-group">{it.group}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/* ── WORK — projects orbit him on a 3D ring as you scroll ──── */
-const WORK_IDX = CHAPTERS.findIndex((c) => c.id === 'work')
-// Share of the pin spent turning the ring; the rest is the zoom-through
-const RING_SHARE = 0.8
-const pad2 = (n) => String(n).padStart(2, '0')
-
-function OrbitCard({ proj, index, isActive, onPick, cardRef }) {
-  const mediaRef = useRef(null)
-
-  useEffect(() => {
-    if (!mediaRef.current) return
-    const card = new DepthCard(mediaRef.current, proj.image, proj.depth)
-    return () => card.destroy()
-  }, [proj])
-
-  return (
-    <a
-      ref={cardRef}
-      href={proj.url || undefined}
-      target="_blank"
-      rel="noreferrer"
-      className={`orbit-card orbit-card--${proj.type}${isActive ? ' is-active' : ''}`}
-      aria-label={`${proj.title} (${work.groups[proj.type].short}) — ${isActive ? 'visit site' : 'bring to front'}`}
-     
-      onClick={(e) => {
-        // Side cards rotate to the front first; the front card opens the site.
-        if (!isActive || !proj.url) {
-          e.preventDefault()
-          if (!isActive) onPick(index)
-        }
-      }}
-    >
-      <div className="orbit-media" ref={mediaRef}>
-        <img src={proj.image} alt={`${proj.title} website`} loading="lazy" draggable="false" />
-      </div>
-      {/* Below the image so it never covers the screenshot */}
-      <span className="orbit-badge">
-        {work.groups[proj.type].short}
-        {proj.concept && ' · Concept'}
+/** Splits text into characters that assemble in 3D as --q (or --p) passes each one */
+function Letters({ text, from = 0.1, step = 0.012, className = 'lh-char' }) {
+  let k = 0
+  // The space sits between the word spans: inside an inline-block it would collapse
+  return text.split(' ').map((word, wi, arr) => (
+    <Fragment key={wi}>
+      <span className="lh-word" aria-hidden="true">
+        {[...word].map((ch, ci) => (
+          <span key={ci} className={className} style={{ '--a': (from + k++ * step).toFixed(3) }}>{ch}</span>
+        ))}
       </span>
-    </a>
-  )
-}
-
-export function Work() {
-  const projects = work.projects
-  const n = projects.length
-  const [active, setActive] = useState(0)
-  const cardRefs = useRef([])
-  const headRef = useRef(null)
-
-  useEffect(() => {
-    const step = (Math.PI * 2) / n
-    const pinShare = (CHAPTERS[WORK_IDX].vh - 100) / CHAPTERS[WORK_IDX].vh
-    let raf = 0
-    let s = 0 // eased ring position, in "cards"
-    let last = -1
-    let lastKey = ''
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
-      // Pinned scroll progress → ring position. Each project gets a short hold:
-      // the ring eases between integer positions instead of turning linearly.
-      const p = Math.min(1, Math.max(0, store.chapters[WORK_IDX].t / (pinShare * RING_SHARE)))
-      const pos = p * (n - 1)
-      const k = Math.floor(pos)
-      const f = pos - k
-      const e = f <= 0.22 ? 0 : f >= 0.78 ? 1 : ((f - 0.22) / 0.56) ** 2 * (3 - 2 * ((f - 0.22) / 0.56))
-      const target = Math.min(n - 1, k + e)
-      s += (target - s) * (store.reducedMotion ? 1 : 0.1)
-      if (Math.abs(target - s) < 0.0005) s = target
-
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      // Zoom-through: once the pin releases, the front card rushes at the
-      // camera and fills the screen, then dissolves into the next chapter.
-      const tw = store.chapters[WORK_IDX].t
-      const zr = Math.min(1, Math.max(0, (tw - pinShare * RING_SHARE) / (pinShare * (1 - RING_SHARE))))
-      const z = store.reducedMotion ? 0 : zr * zr * (3 - 2 * zr)
-      // Ring at rest (or off-screen and parked): skip the 9 style writes —
-      // each one re-rasterises a blurred card.
-      const key = `${s}|${vw}|${vh}|${z.toFixed(4)}`
-      if (key === lastKey) return
-      lastKey = key
-      const narrow = vw <= 900
-      // More projects → cards sit closer on the ring, so widen it a little
-      const rx = vw * (narrow ? 0.34 : n > 6 ? 0.42 : 0.36)
-      const ry = vh * (narrow ? 0.07 : 0.1)
-
-      for (let i = 0; i < n; i++) {
-        const el = cardRefs.current[i]
-        if (!el) continue
-        // Ring distance from the front, in card positions (wrapped, 0 = front)
-        let rel = (((i - s) % n) + n) % n
-        if (rel > n / 2) rel -= n
-        const dist = Math.abs(rel)
-        const th = rel * step
-        const c = Math.cos(th)
-        const d = (c + 1) / 2 // 1 = front, 0 = far back
-        const x = Math.sin(th) * rx
-        const y = -(1 - c) * ry
-        const front = dist < 0.5
-        // Front card: grow until it covers the viewport and slide to its centre
-        const zoom = front ? 1 + z * (vw / (el.offsetWidth || 400)) * 1.25 : 1
-        const zy = front ? -z * vh * 0.26 : 0
-        const scale = (0.48 + 0.52 * d) * zoom
-        el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${(y + zy).toFixed(1)}px, ${front ? (z * 120).toFixed(1) : 0}px) perspective(1200px) rotateY(${(-Math.sin(th) * 32).toFixed(2)}deg) rotateX(${front ? (z * -6).toFixed(2) : 0}deg) scale(${scale.toFixed(4)})`
-        // Always five cards visible: front, two sides, two far-sides (fading with
-        // depth). Anything 3+ positions from the front is fully transparent.
-        const gate = Math.min(1, Math.max(0, 3 - dist))
-        const fade = front ? 1 - Math.max(0, (z - 0.7) / 0.3) : 1 - Math.min(1, z * 2.5)
-        const vis = gate * (0.3 + 0.7 * d * d) * fade
-        el.style.opacity = vis.toFixed(3)
-        el.style.pointerEvents = vis < 0.05 ? 'none' : ''
-        el.style.filter = d > 0.97 ? 'none' : `blur(${((1 - d) * 6).toFixed(2)}px)`
-        el.style.zIndex = String(Math.round(d * 100))
-      }
-
-      if (headRef.current) headRef.current.style.opacity = String(1 - Math.min(1, z * 2.5))
-      const front = Math.round(s) % n
-      if (front !== last) {
-        last = front
-        setActive(front)
-      }
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [n])
-
-  // Clicking a side card scrolls to the point where it sits at the front.
-  const pick = (i) => {
-    const el = document.getElementById('work')
-    if (!el) return
-    const pinShare = (CHAPTERS[WORK_IDX].vh - 100) / CHAPTERS[WORK_IDX].vh
-    const y = el.offsetTop + (i / (n - 1)) * pinShare * RING_SHARE * el.offsetHeight
-    if (store.lenis) store.lenis.scrollTo(y, { duration: 1.4 })
-    else window.scrollTo({ top: y, behavior: 'smooth' })
-  }
-
-  const proj = projects[active]
-
-  // Slide the segmented-control thumb under the current group
-  const groupsRef = useRef(null)
-  const thumbRef = useRef(null)
-  useEffect(() => {
-    const place = () => {
-      const btn = groupsRef.current?.querySelector('.work-group.is-current')
-      const thumb = thumbRef.current
-      if (!btn || !thumb) return
-      thumb.style.width = `${btn.offsetWidth}px`
-      thumb.style.transform = `translateX(${btn.offsetLeft}px)`
-    }
-    place()
-    document.fonts?.ready.then(place)
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
-  }, [proj.type])
-
-  return (
-    <section id="work" className="chapter chapter--work" style={chapterStyle('work')} aria-label="Selected work">
-      <div className="chapter-pin">
-        <div className="work-head" ref={headRef}>
-          <div className="work-info">
-            <h2 className="heading heading--md rv" style={at(0.04)}>{work.heading}</h2>
-
-            {/* Company vs freelance — segmented control; the dark thumb slides to the
-                group of the project in front. Click a segment to jump to that group. */}
-            <div className="work-groups rv" style={at(0.07)} ref={groupsRef} role="group" aria-label="Project type">
-              <span className="work-groups-thumb" ref={thumbRef} aria-hidden="true" />
-              {Object.entries(work.groups).map(([type, g]) => {
-                const first = projects.findIndex((p) => p.type === type)
-                const count = projects.filter((p) => p.type === type).length
-                if (first < 0) return null
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    className={`work-group work-group--${type}${proj.type === type ? ' is-current' : ''}`}
-                    onClick={() => {
-                      pick(first)
-                    }}
-                   
-                    aria-pressed={proj.type === type}
-                  >
-                    {g.short} <span className="work-group-count">{count}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Right column: the project currently in front */}
-          <div className="work-now rv" style={at(0.1)} aria-live="polite">
-            <div className="work-counter" aria-hidden="true">
-              <span className="work-counter-now" key={active}>{pad2(active + 1)}</span>
-              <span className="work-counter-total">/ {pad2(n)}</span>
-            </div>
-            <div className="work-now-mask">
-              <h3 className="work-now-title" key={proj.slug}>{proj.title}</h3>
-            </div>
-            <p className="work-now-meta" key={`${proj.slug}-m`}>
-              {proj.kind}
-              {proj.stack && (
-                <>
-                  {' '}<span aria-hidden="true">·</span> {proj.stack}
-                </>
-              )}
-            </p>
-            {proj.concept && (
-              <p className="work-now-concept" key={`${proj.slug}-c`}>Concept build — a demo designed for the client</p>
-            )}
-            {proj.url && (
-              <a className="work-now-link" href={proj.url} target="_blank" rel="noreferrer">
-                {proj.concept ? 'View concept' : 'Visit site'} <span aria-hidden="true">↗</span>
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div className="orbit rv" style={at(0.06)}>
-          {projects.map((p, i) => (
-            <OrbitCard
-              key={p.slug}
-              proj={p}
-              index={i}
-              isActive={i === active}
-              onPick={pick}
-              cardRef={(el) => (cardRefs.current[i] = el)}
-            />
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/* ── CRAFT — one statement over the "I ♥ CODE" close-up ───── */
-export function Craft() {
-  return (
-    <section id="craft" className="chapter chapter--bottom" style={chapterStyle('craft')} aria-label="Craft">
-      <div className="chapter-pin">
-        {/* The "I ♥ CODE" close-up is the visual; the copy is one compact card in the corner */}
-        <div className="panel craft-card">
-          <h2 className="heading heading--md flip-heading">
-            {craft.heading.split(' ').map((w, i) => (
-              <span key={i} className="flip-mask"><span className="flip-word" style={at((0.1 + i * 0.035).toFixed(3))}>{w}</span>{' '}</span>
-            ))}
-          </h2>
-          <p className="lead rv" style={at(0.22)}>{craft.body}</p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/* ── EXPERIENCE ────────────────────────────────────────────── */
-export function Experience() {
-  return (
-    <section id="experience" className="chapter chapter--left" style={chapterStyle('experience')} aria-label="Experience">
-      <div className="chapter-pin">
-        <div className="chapter-body">
-          {experience.jobs.map((job) => (
-            <article key={job.company} className="panel">
-              <div className="job-top rv" style={at(0.16)}>
-                {job.companyUrl ? (
-                  <a className="job-company" href={job.companyUrl} target="_blank" rel="noreferrer">
-                    {job.company} <span aria-hidden="true">↗</span>
-                  </a>
-                ) : (
-                  <span>{job.company}</span>
-                )}
-                <span>{job.period}</span>
-              </div>
-              <h2 className="heading heading--md rv" style={at(0.22)}>{job.role}</h2>
-              <p className="lead rv" style={at(0.28)}>{job.body}</p>
-              <ul className="rows">
-                {job.highlights.map((hl, i) => (
-                  <li key={hl} className="row rv" style={at(0.34 + i * 0.05)}>{hl}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/* ── CONTACT ───────────────────────────────────────────────── */
-export function Contact() {
-  const [copied, setCopied] = useState(false)
-  const [sent, setSent] = useState(false)
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.email)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2200)
-    } catch {
-      window.location.href = `mailto:${profile.email}`
-    }
-  }
-
-  const onSubmit = (e) => {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    const subject = encodeURIComponent(`Project inquiry from ${f.get('name')}`)
-    const body = encodeURIComponent(`${f.get('message')}\n\n— ${f.get('name')} (${f.get('email')})`)
-    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`
-    setSent(true)
-  }
-
-  return (
-    <section id="contact" className="chapter chapter--split" style={chapterStyle('contact')} aria-label="Contact">
-      <div className="chapter-pin">
-        <div className="contact-grid">
-          <div className="contact-intro">
-            <h2 className="heading heading--xl letters-heading" aria-label={contact.heading}>
-              {contact.heading.split(' ').map((word, wi, arr) => (
-                <span key={wi} className="lh-word" aria-hidden="true">
-                  {[...word].map((ch, ci) => (
-                    <span key={ci} className="lh-char" style={at((0.1 + (arr.slice(0, wi).join('').length + ci) * 0.012).toFixed(3))}>{ch}</span>
-                  ))}
-                  {wi < arr.length - 1 ? ' ' : ''}
-                </span>
-              ))}
-            </h2>
-            <p className="lead rv" style={at(0.24)}>{contact.body}</p>
-            <div className="email-row rv" style={at(0.3)}>
-              <a className="email-link" href={`mailto:${profile.email}`}>{profile.email}</a>
-              <button type="button" className="text-btn" onClick={copyEmail}>
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-            <div className="socials rv" style={at(0.36)}>
-              <a href={profile.github} target="_blank" rel="noreferrer">
-                <GithubIcon width="15" height="15" /> GitHub
-              </a>
-              <a href={profile.linkedin} target="_blank" rel="noreferrer">
-                <LinkedinIcon width="15" height="15" /> LinkedIn
-              </a>
-            </div>
-          </div>
-
-          <form className="contact-form panel rv" style={at(0.28)} onSubmit={onSubmit}>
-            <div className="field">
-              <label htmlFor="c-name">Name</label>
-              <input id="c-name" name="name" autoComplete="name" required />
-            </div>
-            <div className="field">
-              <label htmlFor="c-email">Email</label>
-              <input id="c-email" name="email" type="email" autoComplete="email" required />
-            </div>
-            <div className="field">
-              <label htmlFor="c-msg">Tell me about the project</label>
-              <textarea id="c-msg" name="message" rows={3} required />
-            </div>
-            <button type="submit" className="submit-btn">
-              <span>{sent ? 'Opening your mail app…' : 'Send message'}</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </form>
-        </div>
-      </div>
-    </section>
-  )
+      {wi < arr.length - 1 ? ' ' : null}
+    </Fragment>
+  ))
 }
 
 /* ── STACK TUNNEL — an iris opens on a dark stage; the layers of the stack
@@ -506,12 +52,246 @@ export function StackTunnel() {
   )
 }
 
+/* ── SKILLS — every skill on a 3D drum that rolls with the scroll ──────── */
+function SkillIcon({ name }) {
+  const icon = SKILL_ICONS[name]
+  if (!icon) return <span className="skill-icon" aria-hidden="true" />
+  return (
+    <span className="skill-icon" style={{ '--brand': icon.color }} aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        {icon.stroke ? (
+          <path d={icon.path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d={icon.path} fill="currentColor" />
+        )}
+      </svg>
+    </span>
+  )
+}
+
+const SKILL_ITEMS = skills.groups.flatMap((g) => g.items.map((name) => ({ name, group: g.label })))
+
+export function Skills() {
+  return (
+    <section
+      id="skills"
+      className="skills2"
+      style={{ '--n': SKILL_ITEMS.length, '--step': `${360 / SKILL_ITEMS.length}deg` }}
+      data-scene
+      aria-label="Skills"
+    >
+      <div className="scene-pin skills2-pin">
+        <div className="skills2-copy">
+          <h2 className="heading heading--xl">
+            <Letters text={skills.heading} from={0.02} step={0.01} />
+          </h2>
+          <p className="lead skills2-intro">{skills.intro}</p>
+          <ul className="sr-only">
+            {SKILL_ITEMS.map((it) => <li key={it.name}>{it.name}</li>)}
+          </ul>
+        </div>
+        <div className="drum" aria-hidden="true">
+          <ul className="drum-ring">
+            {SKILL_ITEMS.map((it, i) => (
+              <li key={it.name} className="drum-item" style={{ '--i': i }}>
+                <SkillIcon name={it.name} />
+                <span className="drum-name">{it.name}</span>
+                <span className="drum-group">{it.group}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ── SHUTTER — black bars rise and turn the page dark for the work ─────── */
+export function Shutter() {
+  return (
+    <div className="scene scene--shutter" data-scene data-dark="0.55,1" aria-hidden="true">
+      <div className="scene-pin">
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i} className="shutter-bar" style={{ '--i': i }} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ── WORK — a curved film strip that slides sideways as you scroll ─────── */
+const HOLD_IN = 0.2 // viewport heights before the strip starts to move
+const COVER = 1 // viewport heights while Process slides up over it
+
+function FilmCard({ proj, cardRef, imgRef }) {
+  const mediaRef = useRef(null)
+  useEffect(() => {
+    if (!mediaRef.current) return
+    const card = new DepthCard(mediaRef.current, proj.image, proj.depth)
+    return () => card.destroy()
+  }, [proj])
+  const g = work.groups[proj.type]
+  return (
+    <a
+      ref={cardRef}
+      className="film-card"
+      href={proj.url || undefined}
+      target="_blank"
+      rel="noreferrer"
+      data-cursor={proj.concept ? 'View concept' : 'Visit site'}
+    >
+      <div className="film-media" ref={mediaRef}>
+        <img ref={imgRef} src={proj.image} alt={`${proj.title} website`} draggable="false" />
+      </div>
+      <div className="film-meta">
+        <h3 className="film-title">{proj.title}</h3>
+        <p className="film-kind">
+          {proj.kind}
+          {proj.stack && <> · {proj.stack}</>}
+        </p>
+        <span className="film-tag">{g.short}{proj.concept && ' · Concept'}</span>
+      </div>
+    </a>
+  )
+}
+
+export function Work() {
+  const projects = work.projects
+  const sectionRef = useRef(null)
+  const stageRef = useRef(null)
+  const trackRef = useRef(null)
+  const ghostRef = useRef(null)
+  const cardRefs = useRef([])
+  const imgRefs = useRef([])
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const track = trackRef.current
+    let vw = 0, vh = 0, dist = 0, top = 0
+    let centers = []
+    let raf = 0, visible = false, lastKey = ''
+
+    const measure = () => {
+      vw = window.innerWidth
+      vh = window.innerHeight
+      dist = Math.max(0, track.scrollWidth - vw)
+      section.style.height = `${Math.round(vh * (1 + HOLD_IN + COVER) + dist)}px`
+      top = section.getBoundingClientRect().top + window.scrollY
+      centers = cardRefs.current.map((c) => (c ? c.offsetLeft + c.offsetWidth / 2 : 0))
+      lastKey = ''
+      wake()
+    }
+
+    const tick = () => {
+      raf = 0
+      if (!visible) return
+      const y = store.scrollY - top
+      const move = dist ? clamp01((y - HOLD_IN * vh) / dist) : 0
+      const cover = clamp01((y - HOLD_IN * vh - dist) / (COVER * vh))
+      const x = -move * dist
+      const key = `${x.toFixed(1)}|${cover.toFixed(4)}|${vw}`
+      if (key === lastKey) return
+      lastKey = key
+
+      track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`
+      if (ghostRef.current) ghostRef.current.style.transform = `translate3d(${(x * 0.35).toFixed(1)}px,-50%,0)`
+      for (let i = 0; i < centers.length; i++) {
+        const el = cardRefs.current[i]
+        if (!el) continue
+        // distance of the card's centre from the screen centre, in screen widths
+        const d = (centers[i] + x - vw / 2) / vw
+        if (Math.abs(d) > 1.4) continue
+        el.style.transform = `perspective(1600px) translate3d(0,${(d * d * 60).toFixed(1)}px,${(-Math.abs(d) * 240).toFixed(1)}px) rotateY(${(d * -32).toFixed(2)}deg)`
+        const img = imgRefs.current[i]
+        if (img) img.style.transform = `translate3d(${(d * -7).toFixed(2)}%,0,0) scale(1.16)`
+      }
+      // Process slides over: the strip sinks back and dims
+      const st = stageRef.current
+      if (st) {
+        st.style.transform = cover ? `scale(${(1 - cover * 0.1).toFixed(4)})` : ''
+        st.style.opacity = String(1 - cover * 0.6)
+        st.style.borderRadius = `${(cover * 36).toFixed(1)}px`
+      }
+    }
+    function wake() {
+      if (!raf && visible) raf = requestAnimationFrame(tick)
+    }
+
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake() }, { rootMargin: '20% 0px' })
+    io.observe(section)
+    const unsub = subscribe(wake)
+    measure()
+    document.fonts?.ready.then(measure)
+    window.addEventListener('resize', measure)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      unsub()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  return (
+    <section id="work" ref={sectionRef} className="work2" data-scene data-dark="0,0.97" aria-label="Selected work">
+      <div className="scene-pin work2-pin">
+        <div className="work2-stage" ref={stageRef}>
+          <span className="work2-ghost" ref={ghostRef} aria-hidden="true">Selected work — Selected work —</span>
+          <div className="work2-track" ref={trackRef}>
+            <div className="work2-intro">
+              <h2 className="heading work2-heading">Selected<br />work</h2>
+              <p className="work2-sub">
+                {projects.filter((p) => p.type === 'company').length} company projects,{' '}
+                {projects.filter((p) => p.type === 'freelance').length} freelance builds. Drag your eyes sideways.
+              </p>
+            </div>
+            {projects.map((p, i) => (
+              <FilmCard
+                key={p.slug}
+                proj={p}
+                cardRef={(el) => (cardRefs.current[i] = el)}
+                imgRef={(el) => (imgRefs.current[i] = el)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ── PROCESS — four face-down cards deal out and flip over ─────────────── */
+export function Process() {
+  return (
+    <section id="process" className="process2" data-scene data-view aria-label={process.heading}>
+      <div className="scene-pin process2-pin">
+        <h2 className="heading heading--xl process2-heading">
+          <Letters text={process.heading} from={0.0} step={0.008} className="lh-char lh-char--p" />
+        </h2>
+        <ol className="deck">
+          {process.steps.map((s, i) => (
+            <li key={s.title} className="deck-card" style={{ '--i': i, '--col': i % 2, '--row': Math.floor(i / 2) }}>
+              <div className="deck-face deck-face--back" aria-hidden="true">
+                <span className="deck-back-word">{s.title}</span>
+                <span className="deck-back-star">✳</span>
+              </div>
+              <div className="deck-face deck-face--front">
+                <span className="deck-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <h3 className="deck-title">{s.title}</h3>
+                <p className="deck-body">{s.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
 /* ── BANDS — two tape bands cross the screen, pulled by the scroll ─────── */
 const BAND_A = ['Clean architecture', 'Smooth motion', 'Fast loads', 'Accessible by default', 'Pixel-perfect']
 const BAND_B = ['Angular', 'Next.js', 'Node.js', 'TypeScript', 'MongoDB', 'PostgreSQL']
 
 function BandRow({ items }) {
-  // Repeated so the row is always wider than the screen while it slides
   const row = [...items, ...items, ...items]
   return row.map((t, i) => (
     <span key={i} className="band-item">
@@ -529,5 +309,141 @@ export function Bands() {
         <div className="band band--b" aria-hidden="true"><div className="band-track"><BandRow items={BAND_B} /></div></div>
       </div>
     </section>
+  )
+}
+
+/* ── EXPERIENCE — the role assembles, a line draws through the highlights ─ */
+export function Experience() {
+  const job = experience.jobs[0]
+  const year = job.period.match(/\d{4}/)?.[0] ?? ''
+  return (
+    <section id="experience" className="exp2" data-scene aria-label="Experience">
+      <div className="scene-pin exp2-pin">
+        <span className="exp2-year" aria-hidden="true">{year}</span>
+        <div className="exp2-head">
+          <p className="exp2-meta">
+            {job.companyUrl ? (
+              <a className="job-company" href={job.companyUrl} target="_blank" rel="noreferrer">{job.company} ↗</a>
+            ) : job.company}
+            <span className="exp2-period">{job.period}</span>
+          </p>
+          <h2 className="heading exp2-role" aria-label={job.role}>
+            <Letters text={job.role} from={0.04} step={0.012} className="lh-char lh-char--p" />
+          </h2>
+          <p className="lead exp2-body">{job.body}</p>
+        </div>
+        <ul className="exp2-list">
+          <span className="exp2-line" aria-hidden="true" />
+          {job.highlights.map((h, i) => (
+            <li key={h} className="exp2-item" style={{ '--a': (0.3 + i * 0.14).toFixed(2) }}>
+              <span className="exp2-dot" aria-hidden="true" />
+              {h}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/* ── CONTACT — one enormous line, then the ways to reach me ─────────────── */
+export function Contact() {
+  const [copied, setCopied] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2200)
+    } catch {
+      window.location.href = `mailto:${profile.email}`
+    }
+  }
+
+  const onSubmit = (e) => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const subject = encodeURIComponent(`Project inquiry from ${f.get('name')}`)
+    const body = encodeURIComponent(`${f.get('message')}\n\n— ${f.get('name')} (${f.get('email')})`)
+    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`
+    setSent(true)
+  }
+
+  return (
+    <section id="contact" className="contact2" data-view aria-label="Contact">
+      {/* Two lines, the second pushed right: one sentence spanning the page */}
+      <h2 className="contact2-huge" aria-label={contact.heading}>
+        <span className="contact2-line"><Letters text="Let's build" from={0.02} step={0.016} /></span>
+        <span className="contact2-line contact2-line--2"><Letters text="together" from={0.2} step={0.016} /></span>
+      </h2>
+      <div className="contact2-grid">
+        <div className="contact2-intro rv" style={{ '--a': 0.3 }}>
+          <p className="lead">{contact.body}</p>
+          <div className="email-row">
+            <a className="email-link" href={`mailto:${profile.email}`} data-cursor="Say hello">{profile.email}</a>
+            <button type="button" className="text-btn" onClick={copyEmail}>{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          <div className="socials">
+            <a href={profile.github} target="_blank" rel="noreferrer"><GithubIcon width="15" height="15" /> GitHub</a>
+            <a href={profile.linkedin} target="_blank" rel="noreferrer"><LinkedinIcon width="15" height="15" /> LinkedIn</a>
+          </div>
+        </div>
+        <form className="contact-form rv" style={{ '--a': 0.36 }} onSubmit={onSubmit}>
+          <div className="field">
+            <label htmlFor="c-name">Name</label>
+            <input id="c-name" name="name" autoComplete="name" required />
+          </div>
+          <div className="field">
+            <label htmlFor="c-email">Email</label>
+            <input id="c-email" name="email" type="email" autoComplete="email" required />
+          </div>
+          <div className="field">
+            <label htmlFor="c-msg">Tell me about the project</label>
+            <textarea id="c-msg" name="message" rows={3} required />
+          </div>
+          <button type="submit" className="submit-btn">
+            <span>{sent ? 'Opening your mail app…' : 'Send message'}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  )
+}
+
+/* ── CURSOR LABEL — a disc that follows the pointer over [data-cursor] ──── */
+export function CursorLabel() {
+  const ref = useRef(null)
+  const [label, setLabel] = useState('')
+
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    const el = ref.current
+    let x = 0, y = 0, tx = 0, ty = 0, raf = 0
+    const tick = () => {
+      x += (tx - x) * 0.22
+      y += (ty - y) * 0.22
+      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0
+    }
+    const onMove = (e) => {
+      tx = e.clientX
+      ty = e.clientY
+      const t = e.target.closest?.('[data-cursor]')
+      setLabel(t ? t.dataset.cursor : '')
+      if (!raf) raf = requestAnimationFrame(tick)
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [])
+
+  return (
+    <div ref={ref} className={`cursor-label${label ? ' is-on' : ''}`} aria-hidden="true">
+      <span>{label}</span>
+    </div>
   )
 }

@@ -140,6 +140,17 @@ export const work = {
   ],
 }
 
+// How a project runs — dealt out as four cards in the Process section
+export const process = {
+  heading: 'How I work',
+  steps: [
+    { title: 'Discover', body: 'Understand the business, the users and what success looks like before a line of code.' },
+    { title: 'Design', body: 'Shape the interface and the motion together, and prototype the tricky parts early.' },
+    { title: 'Build', body: 'Angular or Next.js on top, Node.js and a solid data layer underneath. Typed and reviewed.' },
+    { title: 'Ship', body: 'Fast, accessible, SEO-ready releases — then measure what people do and keep improving.' },
+  ],
+}
+
 export const craft = {
   heading: 'I care about every frame',
   body: 'Clean architecture underneath, smooth and fast on the surface. The details people never notice are the ones I spend the most time on.',

@@ -2,14 +2,43 @@ import { useEffect, useRef } from 'react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import Chrome from './components/Chrome'
-import { About, Bands, Contact, Craft, Experience, Hero, Skills, StackTunnel, Work } from './components/Sections'
+import DotHero from './components/DotHero'
+import {
+  Bands,
+  Contact,
+  CursorLabel,
+  Experience,
+  Process,
+  Shutter,
+  Skills,
+  StackTunnel,
+  Work,
+} from './components/Sections'
 import TechStackEndSection from './components/TechStackEndSection'
-import ScrollCanvas from './components/ScrollCanvas'
-import { HeroNameBack, HeroNameFront } from './components/HeroNameBackdrop'
 import Preloader from './components/Preloader'
 import { initScrollStore, store, updateScroll } from './scrollStore'
+import { work } from './content'
 import { FluidCursor } from './webgl/FluidCursor'
 import { initMagneticHover } from './utils/magneticHover'
+
+/** Preloader progress: display font + the first project screenshots */
+function trackLoading() {
+  const jobs = [
+    document.fonts?.load('600 200px "Clash Display"').catch(() => {}) ?? Promise.resolve(),
+    document.fonts?.ready ?? Promise.resolve(),
+    ...work.projects.slice(0, 4).map(
+      (p) =>
+        new Promise((res) => {
+          const img = new Image()
+          img.onload = img.onerror = res
+          img.src = p.image
+        }),
+    ),
+  ]
+  let done = 0
+  store.loadProgress = 0
+  jobs.forEach((j) => j.then(() => (store.loadProgress = ++done / jobs.length)))
+}
 
 export default function App() {
   const cursorWrapRef = useRef(null)
@@ -17,19 +46,14 @@ export default function App() {
   useEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
+    trackLoading()
 
     const cleanupStore = initScrollStore()
     const reduced = store.reducedMotion
 
-    // Smooth scroll (skipped for reduced-motion users — native scroll instead).
     const lenis = reduced
       ? null
-      : new Lenis({
-          lerp: 0.085,
-          smoothWheel: true,
-          wheelMultiplier: 0.9,
-          touchMultiplier: 1.6,
-        })
+      : new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9, touchMultiplier: 1.6 })
     store.lenis = lenis
     // Locked until the preloader opens its portal.
     if (lenis && !document.documentElement.classList.contains('is-ready')) lenis.stop()
@@ -66,21 +90,18 @@ export default function App() {
 
       <div ref={cursorWrapRef} className="fluid-cursor-wrap" aria-hidden="true" />
       <div className="paper" aria-hidden="true" />
-      <HeroNameBack />
-      <div className="scene-wrap">
-        <ScrollCanvas />
-      </div>
-      <HeroNameFront />
+      <div className="grain" aria-hidden="true" />
 
       <Chrome />
+      <CursorLabel />
 
       <main>
-        <Hero />
-        <About />
+        <DotHero />
         <StackTunnel />
         <Skills />
+        <Shutter />
         <Work />
-        <Craft />
+        <Process />
         <Bands />
         <Experience />
         <Contact />

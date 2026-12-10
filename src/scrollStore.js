@@ -36,7 +36,13 @@ export const store = {
 // its sticky pin (top of element at top of viewport → bottom at bottom).
 // [data-dark="a,b"] marks the p-window during which the stage is dark.
 let scenes = []
+// [data-view] elements get --v: 0 when their top meets the viewport bottom,
+// 1 when it reaches the viewport top (reveals for sections that don't pin).
+let views = []
 function measureScenes(sy) {
+  views = [...document.querySelectorAll('[data-view]')].map((el) => ({
+    el, top: el.getBoundingClientRect().top + sy, lastV: -1,
+  }))
   scenes = [...document.querySelectorAll('[data-scene]')].map((el) => {
     const r = el.getBoundingClientRect()
     const dark = el.dataset.dark ? el.dataset.dark.split(',').map(Number) : null
@@ -142,7 +148,16 @@ export function updateScroll(y) {
       sc.el.style.setProperty('--p', p.toFixed(4))
       sc.lastP = p
     }
-    if (sc.dark && y >= sc.top && y <= sc.top + sc.len && p >= sc.dark[0] && p <= sc.dark[1]) dark = true
+    // A scene that ends dark stays dark while its pin scrolls away
+    const tail = sc.dark && sc.dark[1] >= 1 ? vh : 0
+    if (sc.dark && y >= sc.top && y <= sc.top + sc.len + tail && p >= sc.dark[0] && p <= sc.dark[1]) dark = true
+  }
+  for (const v of views) {
+    const val = clamp01((y + vh - v.top) / vh)
+    if (Math.abs(val - v.lastV) > 0.0002) {
+      v.el.style.setProperty('--v', val.toFixed(4))
+      v.lastV = val
+    }
   }
   store.onDark = dark
 

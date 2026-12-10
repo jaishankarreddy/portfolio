@@ -1,7 +1,7 @@
 # Jaishankar Reddy — scroll portfolio
 
-A scroll-driven portfolio: a pre-rendered frame sequence of the avatar plays on a
-`<canvas>` as you scroll, with the section copy pinned on top of it.
+A scroll-driven portfolio built from pinned scenes and 2D/3D transitions.
+(The avatar frame-sequence version lives on the `main` branch.)
 
 ```
 npm install
@@ -12,21 +12,20 @@ npm run lint     # oxlint
 
 ## Stack
 
+| W## Stack
+
 | What | Where |
 | --- | --- |
-| React 19 + Vite | `src/main.jsx`, `src/App.jsx`, `src/components/` |
-| Smooth scroll (Lenis) | `src/App.jsx` |
-| Scroll → frame mapping, chapter timing | `src/chapters.js`, `src/scrollStore.js` |
-| Frame-sequence canvas (hero cutout + 476 frames) | `src/components/ScrollCanvas.jsx`, `public/frames*/` |
-| Fluid cursor (raw WebGL, sleeps when idle) | `src/webgl/FluidCursor.js` |
-| Project-card depth hover (one shared WebGL context) | `src/webgl/DepthCard.js` |
-| Tiny WebGL helpers used by both | `src/webgl/gl.js` |
-| Tech-stack physics pile (Canvas 2D, pauses off-screen) | `src/physics/TechStackFlipSim.js` |
-| Skill logos (simple-icons) | `src/skillIcons.js` |
+| React 19 + Vite, smooth scroll (Lenis) | `src/App.jsx` |
+| Scroll store: `--p` per `[data-scene]`, `--q` per section, `--v` per `[data-view]`, `--vel` | `src/scrollStore.js` |
+| Hero: dot-particle name → 3D globe (Canvas 2D) | `src/components/DotHero.jsx` |
+| Tunnel, skills drum, shutter, film-strip work, process deck, bands, experience, contact | `src/components/Sections.jsx` |
+| All motion styles | `src/styles/motion.css` |
+| Fluid cursor / card depth hover (raw WebGL) | `src/webgl/` |
+| Tech-stack physics pile | `src/physics/TechStackFlipSim.js` |
 | All text, links, projects | `src/content.js` |
-| Styles | `src/index.css`, `src/styles/chrome.css` |
 
-## Performance notes
+e notes
 
 - Every animation loop stops when it has nothing to do: the fluid cursor sleeps
   after the trail fades, card shaders run only while hovered, the physics pile

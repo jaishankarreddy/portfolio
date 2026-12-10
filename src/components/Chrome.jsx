@@ -15,7 +15,7 @@ export default function Chrome() {
       subscribe((s) => {
         setActiveIdx(s.activeIdx)
         setIsScrolled(s.scrollY > 32)
-        setOnDarkEnd(s.scrollY >= s.endTop - 56)
+        setOnDarkEnd(s.onDark)
       }),
     [],
   )

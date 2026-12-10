@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import Chrome from './components/Chrome'
-import { About, Contact, Craft, Experience, Hero, Skills, Work } from './components/Sections'
+import { About, Bands, Contact, Craft, Experience, Hero, Skills, StackTunnel, Work } from './components/Sections'
 import TechStackEndSection from './components/TechStackEndSection'
 import ScrollCanvas from './components/ScrollCanvas'
 import { HeroNameBack, HeroNameFront } from './components/HeroNameBackdrop'
@@ -77,9 +77,11 @@ export default function App() {
       <main>
         <Hero />
         <About />
+        <StackTunnel />
         <Skills />
         <Work />
         <Craft />
+        <Bands />
         <Experience />
         <Contact />
         <TechStackEndSection />

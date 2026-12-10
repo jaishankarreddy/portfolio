@@ -26,7 +26,25 @@ export const store = {
   reducedMotion: false,
   /** Document top of the dark end section (for the header's colour swap) */
   endTop: Infinity,
+  /** Smoothed scroll velocity, roughly -1..1 (px per frame / 60) */
+  velocity: 0,
+  /** True while a dark scene (or the end section) sits under the header */
+  onDark: false,
 }
+
+// ── Scenes: any element with [data-scene] gets --p = progress (0..1) through
+// its sticky pin (top of element at top of viewport → bottom at bottom).
+// [data-dark="a,b"] marks the p-window during which the stage is dark.
+let scenes = []
+function measureScenes(sy) {
+  scenes = [...document.querySelectorAll('[data-scene]')].map((el) => {
+    const r = el.getBoundingClientRect()
+    const dark = el.dataset.dark ? el.dataset.dark.split(',').map(Number) : null
+    return { el, top: r.top + sy, len: Math.max(1, r.height - vh), dark, lastP: -1 }
+  })
+}
+let velSmooth = 0
+let lastVelWritten = 0
 
 // Cheap per-scroll subscribers (the header) — called only when y changes.
 const subs = new Set()
@@ -54,12 +72,23 @@ export function measure() {
   store.maxScroll = Math.max(1, doc.scrollHeight - vh)
   const end = document.getElementById('end-section')
   store.endTop = end ? end.getBoundingClientRect().top + sy : Infinity
+  measureScenes(sy)
   dirty = true
 }
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
 export function updateScroll(y) {
+  // Velocity decays toward 0 even when nothing moves, so skewed text settles.
+  const dy = y - store.scrollY
+  velSmooth += (Math.max(-1, Math.min(1, dy / 60)) - velSmooth) * 0.12
+  if (Math.abs(velSmooth) < 0.0005) velSmooth = 0
+  store.velocity = velSmooth
+  if (Math.abs(velSmooth - lastVelWritten) > 0.002 || (velSmooth === 0 && lastVelWritten !== 0)) {
+    document.documentElement.style.setProperty('--vel', velSmooth.toFixed(3))
+    lastVelWritten = velSmooth
+  }
+
   // Nothing moved and nothing was re-measured: skip the whole pass.
   if (!dirty && y === store.scrollY) return
   dirty = false
@@ -104,6 +133,18 @@ export function updateScroll(y) {
     }
   }
   if (y >= lastEnd) frame = TOTAL_FRAMES - 1
+
+  // Scenes: --p is written only when it changes
+  let dark = y >= store.endTop - 56
+  for (const sc of scenes) {
+    const p = clamp01((y - sc.top) / sc.len)
+    if (Math.abs(p - sc.lastP) > 0.0002) {
+      sc.el.style.setProperty('--p', p.toFixed(4))
+      sc.lastP = p
+    }
+    if (sc.dark && y >= sc.top && y <= sc.top + sc.len && p >= sc.dark[0] && p <= sc.dark[1]) dark = true
+  }
+  store.onDark = dark
 
   store.frameTarget = Math.min(TOTAL_FRAMES - 1, Math.max(0, frame))
   store.activeIdx = active

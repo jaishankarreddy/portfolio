@@ -88,7 +88,9 @@ export default function ScrollCanvas() {
     function updateHeroName(f) {
       if (!heroBack && !heroFront) return
       const exitT = smoothstep(4, 44, f)
-      const alpha = 1 - smoothstep(10, 44, f)
+      // Letters burst toward the camera first, then the layer fades
+      const fly = smoothstep(1, 40, f)
+      const alpha = 1 - smoothstep(22, 46, f)
       const par = 1 - smoothstep(8, 44, f)
       const narrow = w <= 768
       const mulX = narrow ? 10 : 26
@@ -101,10 +103,12 @@ export default function ScrollCanvas() {
       const scale = (1 + exitT * 0.06).toFixed(4)
       const a = alpha.toFixed(4)
       const vis = alpha <= 0.005 ? 'hidden' : 'visible'
-      heroAlpha = alpha
+      heroAlpha = alpha * (1 - Math.min(1, fly * 4))
+      document.documentElement.classList.toggle('hero-flying', fly > 0.0005)
+      const hf = fly.toFixed(4)
       // Only touch the DOM when something actually changed: past the hero these
       // values are constant, and rewriting them every frame forces style recalcs.
-      const key = `${tx1.toFixed(2)}|${ty1.toFixed(2)}|${tx2.toFixed(2)}|${ty2.toFixed(2)}|${scale}|${a}`
+      const key = `${tx1.toFixed(2)}|${ty1.toFixed(2)}|${tx2.toFixed(2)}|${ty2.toFixed(2)}|${scale}|${a}|${hf}`
       if (key === lastHeroKey) return
       lastHeroKey = key
       if (heroBack) {
@@ -113,6 +117,7 @@ export default function ScrollCanvas() {
         s.setProperty('--hy', `${ty1.toFixed(2)}px`)
         s.setProperty('--hs', scale)
         s.setProperty('--ha', a)
+        s.setProperty('--hf', hf)
         s.visibility = vis
         heroBack.classList.toggle('is-off', vis === 'hidden')
       }
@@ -122,6 +127,7 @@ export default function ScrollCanvas() {
         s.setProperty('--hy', `${ty2.toFixed(2)}px`)
         s.setProperty('--hs', scale)
         s.setProperty('--ha', a)
+        s.setProperty('--hf', hf)
         s.visibility = vis
         heroFront.classList.toggle('is-off', vis === 'hidden')
       }

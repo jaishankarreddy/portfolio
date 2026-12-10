@@ -39,14 +39,28 @@ let scenes = []
 // [data-view] elements get --v: 0 when their top meets the viewport bottom,
 // 1 when it reaches the viewport top (reveals for sections that don't pin).
 let views = []
+// [data-vel] elements get --vel. Written only to them: a custom property on
+// <html> would restyle the entire document on every scroll frame.
+let velEls = []
 function measureScenes(sy) {
+  // Each [data-vel] element is live only while its section is on screen (the
+  // element itself may sit in a sticky pin, so the section gives the range)
+  velEls = [...document.querySelectorAll('[data-vel]')].map((el) => {
+    const r = (el.closest('section') || el).getBoundingClientRect()
+    return { el, top: r.top + sy, bottom: r.bottom + sy, on: false }
+  })
+  // data-view="<selector>" writes --v only onto the matching children (measured
+  // from the section): an inherited variable on the section would restyle all of it
   views = [...document.querySelectorAll('[data-view]')].map((el) => ({
     el, top: el.getBoundingClientRect().top + sy, lastV: -1,
+    targets: el.dataset.view ? [...el.querySelectorAll(el.dataset.view)] : [el],
   }))
   scenes = [...document.querySelectorAll('[data-scene]')].map((el) => {
     const r = el.getBoundingClientRect()
     const dark = el.dataset.dark ? el.dataset.dark.split(',').map(Number) : null
-    return { el, top: r.top + sy, len: Math.max(1, r.height - vh), dark, lastP: -1 }
+    // data-scene="quiet": dark-window bookkeeping only, no --p (its CSS never reads it,
+    // and writing an inherited variable restyles the whole subtree every frame)
+    return { el, top: r.top + sy, len: Math.max(1, r.height - vh), dark, lastP: -1, quiet: el.dataset.scene === 'quiet' }
   })
 }
 let velSmooth = 0
@@ -91,7 +105,13 @@ export function updateScroll(y) {
   if (Math.abs(velSmooth) < 0.0005) velSmooth = 0
   store.velocity = velSmooth
   if (Math.abs(velSmooth - lastVelWritten) > 0.002 || (velSmooth === 0 && lastVelWritten !== 0)) {
-    document.documentElement.style.setProperty('--vel', velSmooth.toFixed(3))
+    const v = velSmooth.toFixed(3)
+    for (const e of velEls) {
+      const on = y + vh > e.top && y < e.bottom
+      if (on) e.el.style.setProperty('--vel', v)
+      else if (e.on) e.el.style.setProperty('--vel', '0')
+      e.on = on
+    }
     lastVelWritten = velSmooth
   }
 
@@ -129,14 +149,10 @@ export function updateScroll(y) {
     const s = store.chapters[i]
     s.t = t
     s.q = q
-    if (Math.abs(q - m.lastQ) > 0.0004) {
-      m.el.style.setProperty('--q', q.toFixed(4))
-      m.lastQ = q
-    }
-    if (Math.abs(x - m.lastX) > 0.0004) {
-      m.el.style.setProperty('--x', x.toFixed(4))
-      m.lastX = x
-    }
+    s.x = x
+    // No CSS variables here any more: writing --q/--x on a whole section
+    // restyled every element in it each frame. Sections reveal from their
+    // own --p / --v instead.
   }
   if (y >= lastEnd) frame = TOTAL_FRAMES - 1
 
@@ -144,7 +160,7 @@ export function updateScroll(y) {
   let dark = y >= store.endTop - 56
   for (const sc of scenes) {
     const p = clamp01((y - sc.top) / sc.len)
-    if (Math.abs(p - sc.lastP) > 0.0002) {
+    if (!sc.quiet && Math.abs(p - sc.lastP) > 0.0002) {
       sc.el.style.setProperty('--p', p.toFixed(4))
       sc.lastP = p
     }
@@ -155,7 +171,8 @@ export function updateScroll(y) {
   for (const v of views) {
     const val = clamp01((y + vh - v.top) / vh)
     if (Math.abs(val - v.lastV) > 0.0002) {
-      v.el.style.setProperty('--v', val.toFixed(4))
+      const s = val.toFixed(4)
+      for (const t of v.targets) t.style.setProperty('--v', s)
       v.lastV = val
     }
   }

@@ -1,0 +1,217 @@
+/* ═══════════════════════════════════════════════════════════════
+   Sticker wall + services receipt. Same engine as motion.css:
+   --p (pin progress) and --v (view entry) come from scrollStore.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── STICKER WALL ───────────────────────────────────────────── */
+.stickers {
+  position: relative; z-index: 13;
+  height: 320vh;
+  background: var(--paper);
+}
+.stickers-pin { display: grid; place-items: center; }
+.stickers-heading {
+  position: relative; z-index: 0;
+  display: flex; flex-direction: column; align-items: center;
+  font-size: clamp(64px, 12.5vw, 230px); line-height: 0.86; letter-spacing: -0.045em;
+  text-align: center; pointer-events: none;
+}
+.stickers-line {
+  display: block;
+  --r: clamp(0, calc(var(--v, 0) * 1.6 - 0.4), 1);
+  transform: translate3d(0, calc((1 - var(--r)) * 40%), 0);
+  opacity: var(--r);
+}
+.stickers-line + .stickers-line { --r: clamp(0, calc(var(--v, 0) * 1.6 - 0.55), 1); }
+
+.stickers-board {
+  position: absolute; inset: var(--header-h) var(--gutter) 4vh;
+  font-size: clamp(9px, 1.08vw, 18px);
+}
+.stk {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  /* slap: falls from above the camera, spins in and lands */
+  --r: clamp(0, calc((var(--p, 0) - var(--a)) * 9), 1);
+  --f: calc(1 - var(--r));
+  transform:
+    translate3d(var(--dx, 0px), var(--dy, 0px), 0)
+    rotate(calc(var(--rot) + var(--tilt, 0deg) + var(--f) * 28deg))
+    scale(calc(1 + var(--f) * var(--f) * 1.7));
+  opacity: clamp(0, calc(var(--r) * 4), 1);
+  /* a fixed shadow: the layer rasterises once and the slap is pure compositing */
+  filter: drop-shadow(0 4px 4px rgba(40, 28, 16, 0.22));
+  will-change: transform;
+  transition: scale 0.25s var(--ease);
+}
+.stk:hover { scale: 1.04; }
+.stk.is-held {
+  cursor: grabbing; scale: 1.1;
+}
+.stk-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.stk-ring-text { font: 700 15.5px var(--f-sans); letter-spacing: 0.06em; fill: var(--ink); }
+.stk-spin { transform-origin: 100px 100px; animation: stk-spin 16s linear infinite paused; }
+.stickers.is-live .stk-spin { animation-play-state: running; }
+@keyframes stk-spin { to { transform: rotate(360deg); } }
+
+.stk-burst-text { font: 600 30px var(--f-display); fill: #fff; text-anchor: middle; letter-spacing: -0.01em; }
+.stk-hex-text { font: 600 38px var(--f-display); fill: var(--paper); text-anchor: middle; }
+
+.stk-pill {
+  display: inline-flex; align-items: center; gap: 0.5em;
+  padding: 0.5em 1.1em 0.55em; border-radius: 99px; border: 0.32em solid #fff;
+  font: 600 1.7em/1 var(--f-display); white-space: nowrap; letter-spacing: -0.01em;
+}
+.stk-pill--red { background: var(--red); color: #fff; }
+.stk-pill--ink { background: var(--ink); color: var(--paper); font-size: 1.25em; }
+.stk-pill--smile { background: #f6f1ea; color: var(--ink); }
+.stk-pill--smile i {
+  display: grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%;
+  background: var(--ink); color: #fff; font: 700 0.6em/1 var(--f-sans); font-style: normal; transform: rotate(90deg);
+}
+
+.stk-key { display: inline-flex; align-items: center; gap: 0.45em; padding: 0.45em; border-radius: 0.7em; background: #fff; }
+.stk-key b { font: 700 1.4em var(--f-sans); color: var(--ink-2); }
+.stk-key kbd {
+  display: inline-block; min-width: 2.2em; padding: 0.45em 0.75em 0.75em; border-radius: 0.45em;
+  background: #f4efe8; color: var(--ink);
+  font: 700 1.35em/1 ui-monospace, Menlo, Consolas, monospace; text-align: center;
+  box-shadow: inset 0 -0.32em 0 #d2c8bb, inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Holographic foil: the sheen slides with the pointer */
+.stk-holo {
+  position: relative; display: inline-block; overflow: hidden;
+  padding: 0.65em 1.2em; border-radius: 0.45em; border: 0.32em solid #fff;
+  font: 600 1.6em/1 var(--f-display); color: var(--ink); white-space: nowrap;
+  background:
+    linear-gradient(115deg, #e9dcff 0%, #c9eef7 22%, #fff3c9 44%, #ffd6e4 66%, #d3f6e6 88%, #e9dcff 100%)
+    calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.5) * 100%) / 300% 300%;
+  transition: background-position 0.2s;
+}
+.stk-holo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.75) 46%, transparent 60%)
+    calc(var(--mx, 0.3) * 160% - 30%) 0 / 200% 100% no-repeat;
+}
+
+/* Postage stamp: perforated edge, project screenshot, postmark */
+.stk-stamp {
+  position: relative; margin: 0; padding: 0.95em;
+  background: radial-gradient(circle, transparent 0.3em, #fff 0.32em) -0.48em -0.48em / 0.96em 0.96em;
+}
+.stk-stamp-art {
+  position: relative; display: grid; place-items: center; align-content: center; gap: 0.3em;
+  width: 100%; aspect-ratio: 4 / 4.6; overflow: hidden; pointer-events: none;
+  background: #141416; color: #efe8df;
+}
+.stk-stamp-sun { position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--red); top: 14%; }
+.stk-stamp-art b { position: relative; font: 600 4.4em/0.9 var(--f-display); letter-spacing: -0.04em; }
+.stk-stamp-art small { position: relative; font-size: 0.62em; font-weight: 600; letter-spacing: 0.02em; }
+.stk-stamp figcaption {
+  position: absolute; right: -1.4em; top: 1.4em;
+  display: grid; place-items: center; width: 5.4em; height: 5.4em; border-radius: 50%;
+  z-index: 2; border: 0.22em double var(--red); color: var(--red);
+  font: 700 1em var(--f-display); transform: rotate(-16deg);
+}
+
+/* Dog-ear: hovering a peelable sticker lifts its bottom-right corner */
+.stk--peel > :first-child { position: relative; }
+.stk--peel > :first-child::before {
+  content: ''; position: absolute; right: -0.32em; bottom: -0.32em; z-index: 2;
+  width: 0; height: 0; border-radius: 0 0 0.4em 0;
+  background: linear-gradient(315deg, var(--paper) 50%, #d9cfc2 50%, #fbf8f4 85%);
+  box-shadow: -3px -3px 6px rgba(0, 0, 0, 0.1);
+  transition: width 0.35s var(--ease), height 0.35s var(--ease);
+}
+.stk--peel:hover > :first-child::before { width: 2.4em; height: 2.4em; }
+
+/* ── SERVICES RECEIPT ───────────────────────────────────────── */
+.receipt-scene {
+  position: relative; z-index: 14;
+  height: 260vh;
+  background: #0a0a0a; color: var(--sand);
+}
+.receipt-pin {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  gap: 7vw; align-items: start;
+  padding: calc(var(--header-h) + 2vh) var(--gutter) 0;
+}
+.receipt-copy { align-self: center; padding-bottom: 8vh; }
+.receipt-heading { font-size: clamp(56px, 8vw, 150px); line-height: 0.9; }
+.receipt-heading { --r: clamp(0, calc(var(--v, 0) * 1.5 - 0.3), 1); transform: translate3d(0, calc((1 - var(--r)) * 60px), 0); opacity: var(--r); }
+.receipt-intro { margin-top: 3vh; max-width: 30ch; color: rgba(230, 218, 206, 0.7); }
+
+.printer { position: relative; --feed: clamp(0, calc((var(--p, 0) - 0.03) / 0.36), 1); }
+.printer-slot {
+  position: relative; z-index: 2; height: 46px; margin: 0 -22px;
+  display: grid; place-items: center; border-radius: 14px;
+  background: linear-gradient(#26262a, #161618);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 40px -12px rgba(0, 0, 0, 0.7);
+}
+.printer-slot span { width: calc(100% - 44px); height: 7px; border-radius: 4px; background: #000; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
+/* Only the top is clipped (at the slot); the paper hangs free below */
+.receipt-feed { margin-top: -24px; padding-top: 24px; clip-path: inset(0 -60px -120px -60px); }
+.receipt {
+  position: relative;
+  padding: 30px 28px 30px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.05), transparent 7%, transparent 93%, rgba(0, 0, 0, 0.06)),
+    #f6f2ec;
+  color: var(--ink);
+  font: 500 14px/1.75 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  transform-origin: 50% 0;
+  transform: translate3d(0, calc((var(--feed) - 1) * 100% - (1 - var(--feed)) * 40px), 0) rotate(calc(-1.2deg + var(--feed) * 0.4deg));
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.receipt::after { /* torn edge */
+  content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 11px;
+  background: conic-gradient(from -45deg at bottom, #f6f2ec 90deg, transparent 0) 0 0 / 16px 10px repeat-x;
+}
+.receipt p { margin: 0; }
+.rc-center { text-align: center; }
+.rc-strong { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; }
+.rc-small { font-size: 12px; color: rgba(9, 10, 12, 0.6); }
+.rc-rule { margin: 14px 0 !important; border-top: 1.5px dashed rgba(9, 10, 12, 0.45); }
+.rc-items, .rc-included { list-style: none; margin: 0; padding: 0; }
+.rc-items li, .rc-total { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
+.rc-leader { flex: 1; min-width: 12px; border-bottom: 2px dotted rgba(9, 10, 12, 0.3); transform: translateY(-4px); }
+.rc-included li { font-size: 13px; }
+.rc-total { font-size: 17px; font-weight: 800; color: var(--ink); text-decoration: none; }
+.rc-total:hover, .rc-total:focus-visible { color: var(--red); }
+.rc-barcode { display: flex; justify-content: center; height: 52px; margin: 18px 0 6px; }
+.rc-barcode i { display: block; height: 100%; background: var(--ink); }
+.rc-stamp {
+  position: absolute; right: 10px; bottom: 212px;
+  padding: 0.25em 0.6em 0.3em; border: 3px solid var(--red); border-radius: 8px;
+  color: var(--red); font: 600 26px/1 var(--f-display); letter-spacing: -0.01em; white-space: nowrap;
+  --st: clamp(0, calc((var(--p, 0) - 0.42) * 12), 1);
+  transform: rotate(-13deg) scale(calc(1 + (1 - var(--st)) * 2.2));
+  opacity: clamp(0, calc(var(--st) * 3), 0.9);
+  mix-blend-mode: multiply;
+  /* worn ink */
+  -webkit-mask: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, 0.65) 61%) 0 0 / 7px 7px;
+  mask: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, 0.65) 61%) 0 0 / 7px 7px;
+}
+
+@media (max-width: 900px) {
+  .stickers-board { font-size: 8.5px; inset: calc(var(--header-h) - 10px) 10px 3vh; }
+  .stickers-heading { font-size: 17vw; }
+  .receipt-pin { grid-template-columns: 1fr; gap: 3vh; padding-top: calc(var(--header-h) - 6px); }
+  .receipt-copy { padding: 0; }
+  .receipt-heading { font-size: 13vw; }
+  .receipt-intro { display: none; }
+  .printer { margin: 0 14px; }
+  .receipt { font-size: 11.5px; padding: 20px 18px; line-height: 1.6; }
+  .rc-stamp { font-size: 19px; bottom: 170px; }
+  .rc-barcode { height: 40px; margin-top: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stk { --r: 1 !important; }
+  .stk-spin { animation: none; }
+  .printer { --feed: 1 !important; }
+  .rc-stamp { --st: 1 !important; }
+  .stickers-line, .receipt-heading { --r: 1 !important; }
+}

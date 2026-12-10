@@ -39,13 +39,13 @@ export default function Chrome() {
           <a
             id="header-logo"
             href="#hero"
-            aria-label="Go to home section"
+            aria-label="Jaishankar Reddy — back to top"
             onClick={(e) => {
               e.preventDefault()
               scrollToId('hero')
             }}
           >
-            JAISHANKAR
+            J<span className="header-logo-dot" aria-hidden="true">.</span>
           </a>
           <div id="header-right">
             <a
@@ -68,7 +68,7 @@ export default function Chrome() {
                     />
                   </svg>
                 </span>
-                <span id="header-right-talk-btn-text">LET&apos;S TALK</span>
+                <span id="header-right-talk-btn-text">Let&apos;s talk</span>
                 <span id="header-right-talk-btn-dots" aria-hidden="true">
                   <span className="header-right-talk-btn-dot" />
                 </span>
@@ -84,8 +84,8 @@ export default function Chrome() {
               onClick={handleMenuToggle}
             >
               <div id="header-right-menu-btn-inner">
-                <span id="header-right-menu-btn-text">MENU</span>
-                <span id="header-right-menu-btn-text-close">CLOSE</span>
+                <span id="header-right-menu-btn-text">Menu</span>
+                <span id="header-right-menu-btn-text-close">Close</span>
                 <div id="header-right-menu-btn-dots" aria-hidden="true">
                   <span className="header-right-menu-btn-dot" />
                   <span className="header-right-menu-btn-dot" />

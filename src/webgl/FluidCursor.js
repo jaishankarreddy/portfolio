@@ -123,6 +123,7 @@ uniform float u_rgbShift;
 uniform float u_multiplier;
 uniform float u_colorMultiplier;
 uniform float u_shade;
+uniform float u_alphaScale;
 varying vec2 v_uv;
 
 void main() {
@@ -178,7 +179,7 @@ void main() {
   vec3 pastelTint = softPearl + prism * (0.065 * u_shade * rimFactor);
   vec3 finalRgb = clamp(pastelTint, vec3(0.0), vec3(1.0));
 
-  float outAlpha = clamp(alpha * 0.72, 0.0, 0.46);
+  float outAlpha = clamp(alpha * 0.72, 0.0, 0.46) * u_alphaScale;
   gl_FragColor = vec4(finalRgb, outAlpha);
 }
 `
@@ -188,7 +189,11 @@ void main() {
 const IDLE_FRAMES = 150
 
 export class FluidCursor {
-  constructor(targetEl) {
+  constructor(targetEl, { isActive, isDark } = {}) {
+    this.isActive = isActive || (() => true)
+    // on dark sections the pearl trail reads as heavy smoke: fade it to a whisper there
+    this.isDark = isDark || (() => false)
+    this.alphaScale = 1
     this.isDestroyed = false
     this.canvas = document.createElement('canvas')
     this.canvas.className = 'fluid-cursor-canvas'
@@ -327,7 +332,7 @@ export class FluidCursor {
   }
 
   onPointerMove(e) {
-    if (!this.gl) return
+    if (!this.gl || !this.isActive()) return
     const w = window.innerWidth || 1
     const h = window.innerHeight || 1
     this.mousePx.x = e.clientX
@@ -450,6 +455,8 @@ export class FluidCursor {
     gl.uniform1f(cp.u('u_multiplier'), this.multiplier)
     gl.uniform1f(cp.u('u_colorMultiplier'), this.colorMultiplier)
     gl.uniform1f(cp.u('u_shade'), this.shade)
+    this.alphaScale += ((this.isDark() ? 0.3 : 1) - this.alphaScale) * 0.15
+    gl.uniform1f(cp.u('u_alphaScale'), this.alphaScale)
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.clearColor(0, 0, 0, 0)

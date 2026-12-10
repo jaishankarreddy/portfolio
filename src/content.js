@@ -6,21 +6,20 @@ export const profile = {
   name: 'Jaishankar Reddy',
   role: 'Full Stack Developer',
   location: 'Bengaluru, India',
-  // TODO: replace with your real links / email
-  email: 'hello@example.com',
-  github: 'https://github.com/your-username',
-  linkedin: 'https://www.linkedin.com/in/your-username',
+  email: 'jaishankar63663@gmail.com',
+  github: 'https://github.com/jaishankarreddy',
+  linkedin: 'https://www.linkedin.com/in/jaishankar-reddy-v-9a65ab314/',
 }
 
 export const about = {
   // First thing after the hero — says plainly what you do
   heading: 'Full stack developer',
   manifesto:
-    "I'm Jaishankar. I build complete web products — Angular and Next.js on the frontend, Node.js and Express behind them — from APIs and databases to the pixels you're scrolling through right now.",
+    "I'm Jaishankar. I build complete web products — Angular, React and Next.js on the frontend, Node.js and Express behind them — then make them fast, findable and live, from the API to the deploy.",
   stats: [
-    { value: '3+', label: 'Years shipping production code' },
-    { value: '6', label: 'Live products launched' },
-    { value: '15', label: 'Technologies in rotation' },
+    { value: '6', label: 'Client sites live in production' },
+    { value: '5+', label: 'ERP modules built in Angular' },
+    { value: '90+', label: 'Lighthouse scores, up from ~60' },
   ],
 }
 
@@ -29,8 +28,8 @@ export const skills = {
   intro: 'The tools I reach for, from the first commit to production.',
   groups: [
     { label: 'Frontend', items: ['React', 'Angular', 'Next.js', 'TypeScript', 'JavaScript', 'Tailwind'] },
-    { label: 'Backend & data', items: ['Node.js', 'Express', 'MongoDB', 'PostgreSQL', 'REST'] },
-    { label: 'Systems', items: ['RxJS', 'Git', 'Jenkins', 'CI/CD'] },
+    { label: 'Backend & data', items: ['Node.js', 'Express', 'MongoDB', 'REST'] },
+    { label: 'Systems', items: ['Git', 'Jenkins', 'CI/CD'] },
   ],
 }
 
@@ -98,7 +97,7 @@ export const work = {
       type: 'freelance',
       title: 'Republic Fitness',
       kind: 'Strength & conditioning gym',
-      stack: '', // TODO: add the stack
+      stack: 'Next.js, Sanity, Tailwind',
       image: '/assets/projects/republic_fitness/home.webp?v=3',
       depth: '/assets/projects/republic_fitness/home_depth.webp?v=3',
       url: 'https://republicfitness.in/',
@@ -162,13 +161,14 @@ export const experience = {
       company: 'D Square Consulting Services',
       companyUrl: 'http://dsquareconsulting.com/',
       role: 'Full Stack Developer',
-      period: '2025 — Present',
+      period: 'Aug 2025 — Present',
       body:
-        'Building full stack web applications end to end — Angular and Next.js on the frontend, Node.js and Express behind them.',
+        'Joined as an intern, full-time since November 2025. I build Campus Suite, an education ERP, and ship client websites end to end.',
       highlights: [
-        'Frontends in Angular and Next.js, from architecture to UI polish',
-        'APIs and data layers in Node.js and Express',
-        'Performance, accessibility and production releases',
+        '5+ Campus Suite modules in Angular — leave, grievance, academics, fees',
+        'Client sites in Next.js with Sanity CMS, so clients edit content themselves',
+        'Lighthouse scores raised from ~60 to 90+, plus SEO and analytics setup',
+        'Deploys on AWS EC2 with Jenkins CI/CD; mentored 3 interns',
       ],
     },
   ],
@@ -177,4 +177,26 @@ export const experience = {
 export const contact = {
   heading: "Let's build together",
   body: "I'm open to new roles, collaborations, or just a good conversation about the web. Drop me a line.",
+}
+
+// Sticker wall — "Things I care about". Each sticker is decorative; the
+// list underneath carries the same words for screen readers.
+export const care = {
+  heading: 'Things I care about',
+  values: ['Built by hand, no templates', 'Shipping fast', 'Pixel-perfect detail', 'Clean, readable code', 'Accessible by default', 'Angular, Next.js and Node.js'],
+}
+
+// Services receipt — timelines are starting estimates; edit freely.
+export const services = {
+  heading: 'What you get',
+  intro: 'Fixed scope, honest timelines, and code you can keep building on after I hand it over.',
+  items: [
+    { name: 'Landing page', value: '1–2 wks' },
+    { name: 'Full web app', value: '4–8 wks' },
+    { name: 'Design to code', value: '1–3 wks' },
+    { name: 'Performance audit', value: '3–5 days' },
+    { name: 'Ongoing support', value: 'monthly' },
+  ],
+  included: ['Responsive on every screen', 'Accessible and SEO-ready', 'Source code and handover notes'],
+  stamp: 'Booking 2027',
 }

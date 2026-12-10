@@ -183,7 +183,7 @@ export const contact = {
 // list underneath carries the same words for screen readers.
 export const care = {
   heading: 'Things I care about',
-  values: ['Built by hand, no templates', 'Shipping fast', 'Pixel-perfect detail', 'Clean, readable code', 'Accessible by default', 'Angular, Next.js and Node.js'],
+  values: ['Pixel-perfect detail', 'Shipping fast', 'Saving and shipping often', 'Angular and Next.js', 'Accessible by default', 'Clean code'],
 }
 
 // Services receipt — timelines are starting estimates; edit freely.

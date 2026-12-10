@@ -42,6 +42,7 @@ let views = []
 // [data-vel] elements get --vel. Written only to them: a custom property on
 // <html> would restyle the entire document on every scroll frame.
 let velEls = []
+
 function measureScenes(sy) {
   // Each [data-vel] element is live only while its section is on screen (the
   // element itself may sit in a sticky pin, so the section gives the range)

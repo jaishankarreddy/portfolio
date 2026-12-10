@@ -1,0 +1,91 @@
+/* ── DARK THEME ───────────────────────────────────────────────
+   The palette flips at the variables: warm charcoal paper, sand ink.
+   The sections that were already black (portal, work, receipt, menu,
+   loader) stay a deeper black, so they still read as "going under".
+   Below the palette: only the spots that hard-coded a light colour. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #171513;
+  --ink: #ebe3d8;
+  --ink-2: #b3aba1;
+  --ink-3: #847d74;
+  --line: rgba(235, 227, 216, 0.1);
+  --line-strong: rgba(235, 227, 216, 0.22);
+  --red: #d24f37;
+}
+
+/* theme switch: the new theme spills out from the toggle (theme.js) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* ── Header toggle (both themes) ── */
+#header-theme-btn {
+  position: relative; display: grid; place-items: center;
+  width: 36px; height: 36px; padding: 0; border: none; border-radius: 50%;
+  background: rgba(9, 10, 12, 0.07); color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.35s ease, color 0.35s ease, width 0.32s var(--ease), height 0.32s var(--ease);
+}
+#header.--scrolled #header-theme-btn { width: 33px; height: 33px; }
+#header-theme-btn:hover { background: #fff; color: #000; }
+#header-theme-btn svg { width: 16px; height: 16px; display: block; transition: transform 0.6s cubic-bezier(0.34, 1.5, 0.5, 1); }
+:root[data-theme='dark'] #header-theme-btn svg { transform: rotate(180deg); }
+#header.--on-dark #header-theme-btn { background: rgba(255, 255, 255, 0.16); color: #fff; }
+#header.--on-dark #header-theme-btn:hover { background: #fff; color: #0d0e14; }
+
+/* ── Hard-coded light surfaces ── */
+[data-theme='dark'] .skip-link,
+[data-theme='dark'] .submit-btn:hover,
+[data-theme='dark'] .work-group.is-current { color: var(--paper); }
+[data-theme='dark'] .cursor-tag span { color: var(--paper); }
+
+[data-theme='dark'] .panel,
+[data-theme='dark'] .work-groups {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.6);
+}
+[data-theme='dark'] .skill-icon { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.08); }
+[data-theme='dark'] .orbit-badge { background: rgba(23, 21, 19, 0.85); }
+[data-theme='dark'] .work-group-count { background: rgba(255, 255, 255, 0.08); }
+[data-theme='dark'] .work-group.is-current .work-group-count { background: rgba(0, 0, 0, 0.14); }
+[data-theme='dark'] .hero-scroll-line { background: rgba(255, 255, 255, 0.18); }
+
+/* Skills drum: the chips glow up to near-white as they pass the centre */
+[data-theme='dark'] .drum-item .skill-icon { background: rgba(255, 255, 255, calc(0.06 + var(--hot) * 0.84)); }
+
+/* Live build: editor gets an edge, the wireframe draws in sand */
+[data-theme='dark'] .editor { background: #0c0b0a; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 80px -40px rgba(0, 0, 0, 0.8); }
+[data-theme='dark'] .build-card {
+  outline-color: rgba(235, 227, 216, calc(var(--r) * (1 - var(--d)) * 0.45));
+  background: rgba(255, 255, 255, calc(var(--d) * 0.05));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, calc(var(--d) * 0.07)), 0 50px 90px -40px rgba(0, 0, 0, calc(var(--d) * 0.8));
+}
+[data-theme='dark'] .site-dots i { background: rgba(255, 255, 255, 0.16); }
+[data-theme='dark'] .site-url { background: rgba(255, 255, 255, 0.06); }
+[data-theme='dark'] .site-feat { background: rgba(255, 255, 255, calc(var(--d) * 0.05)); }
+[data-theme='dark'] .site-ico { background: rgba(255, 255, 255, 0.1); }
+[data-theme='dark'] .site-feat:first-child .site-ico { background: color-mix(in srgb, var(--red) calc(var(--d) * 100%), rgba(255, 255, 255, 0.1)); }
+[data-theme='dark'] .site-line { background: rgba(255, 255, 255, calc(0.16 - var(--d) * 0.05)); }
+
+/* Process deck: card faces turn charcoal; backs stay black */
+[data-theme='dark'] .deck-face--front { background: #24211e; border-color: rgba(255, 255, 255, 0.06); }
+[data-theme='dark'] .deck-face { box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
+[data-theme='dark'] .deck-face--back { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
+
+[data-theme='dark'] .exp2-year { -webkit-text-stroke-color: rgba(235, 227, 216, 0.12); }
+
+
+[data-theme='dark'] .grain { opacity: 0.035; }
+
+@media (max-width: 900px) {
+  [data-theme='dark'] .work-head,
+  [data-theme='dark'] .contact-intro,
+  [data-theme='dark'] .chapter--right .chapter-body,
+  [data-theme='dark'] .chapter--left .chapter-body:not(:has(.panel)) {
+    background: rgba(23, 21, 19, 0.78); border-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Stickers are printed objects: their ink doesn't flip with the page */
+[data-theme='dark'] .stk-key kbd, [data-theme='dark'] .stk-holo { color: #090a0c; }
+[data-theme='dark'] .stk-key b { color: #3e444c; }

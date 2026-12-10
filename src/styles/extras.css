@@ -50,13 +50,7 @@
 }
 .stk-svg { display: block; width: 100%; height: auto; overflow: visible; }
 
-.stk-ring-text { font: 700 15.5px var(--f-sans); letter-spacing: 0.06em; fill: var(--ink); }
-.stk-spin { transform-origin: 100px 100px; animation: stk-spin 16s linear infinite paused; }
-.stickers.is-live .stk-spin { animation-play-state: running; }
-@keyframes stk-spin { to { transform: rotate(360deg); } }
-
 .stk-burst-text { font: 600 30px var(--f-display); fill: #fff; text-anchor: middle; letter-spacing: -0.01em; }
-.stk-hex-text { font: 600 38px var(--f-display); fill: var(--paper); text-anchor: middle; }
 
 .stk-pill {
   display: inline-flex; align-items: center; gap: 0.5em;
@@ -65,11 +59,12 @@
 }
 .stk-pill--red { background: var(--red); color: #fff; }
 .stk-pill--ink { background: var(--ink); color: var(--paper); font-size: 1.25em; }
-.stk-pill--smile { background: #f6f1ea; color: var(--ink); }
+.stk-pill--smile { background: #f6f1ea; color: #090a0c; }
 .stk-pill--smile i {
   display: grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%;
-  background: var(--ink); color: #fff; font: 700 0.6em/1 var(--f-sans); font-style: normal; transform: rotate(90deg);
+  background: #090a0c; color: #fff; font: 700 0.6em/1 var(--f-sans); font-style: normal; transform: rotate(90deg);
 }
+
 
 .stk-key { display: inline-flex; align-items: center; gap: 0.45em; padding: 0.45em; border-radius: 0.7em; background: #fff; }
 .stk-key b { font: 700 1.4em var(--f-sans); color: var(--ink-2); }
@@ -94,26 +89,6 @@
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.75) 46%, transparent 60%)
     calc(var(--mx, 0.3) * 160% - 30%) 0 / 200% 100% no-repeat;
-}
-
-/* Postage stamp: perforated edge, project screenshot, postmark */
-.stk-stamp {
-  position: relative; margin: 0; padding: 0.95em;
-  background: radial-gradient(circle, transparent 0.3em, #fff 0.32em) -0.48em -0.48em / 0.96em 0.96em;
-}
-.stk-stamp-art {
-  position: relative; display: grid; place-items: center; align-content: center; gap: 0.3em;
-  width: 100%; aspect-ratio: 4 / 4.6; overflow: hidden; pointer-events: none;
-  background: #141416; color: #efe8df;
-}
-.stk-stamp-sun { position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--red); top: 14%; }
-.stk-stamp-art b { position: relative; font: 600 4.4em/0.9 var(--f-display); letter-spacing: -0.04em; }
-.stk-stamp-art small { position: relative; font-size: 0.62em; font-weight: 600; letter-spacing: 0.02em; }
-.stk-stamp figcaption {
-  position: absolute; right: -1.4em; top: 1.4em;
-  display: grid; place-items: center; width: 5.4em; height: 5.4em; border-radius: 50%;
-  z-index: 2; border: 0.22em double var(--red); color: var(--red);
-  font: 700 1em var(--f-display); transform: rotate(-16deg);
 }
 
 /* Dog-ear: hovering a peelable sticker lifts its bottom-right corner */
@@ -210,7 +185,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .stk { --r: 1 !important; }
-  .stk-spin { animation: none; }
   .printer { --feed: 1 !important; }
   .rc-stamp { --st: 1 !important; }
   .stickers-line, .receipt-heading { --r: 1 !important; }

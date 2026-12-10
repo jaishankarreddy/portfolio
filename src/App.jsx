@@ -83,7 +83,7 @@ export default function App() {
 
     // one fluid trail over the whole site: above every section, under the header and cursor
     const fluidWrap = document.querySelector('.fluid-cursor-wrap')
-    const fluid = !reduced && fluidWrap ? new FluidCursor(fluidWrap, { isDark: () => store.onDark }) : null
+    const fluid = !reduced && fluidWrap ? new FluidCursor(fluidWrap, { isDark: () => store.onDark || document.documentElement.dataset.theme === 'dark' }) : null
     const cleanupMagnetic = initMagneticHover('#header-right-talk-btn, #header-right-menu-btn, .submit-btn')
 
     return () => {

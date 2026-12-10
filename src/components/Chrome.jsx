@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { scrollToId, subscribe } from '../scrollStore'
 import MenuOverlay from './MenuOverlay'
+import { getTheme, toggleTheme } from '../theme'
 
 export default function Chrome() {
   const [activeIdx, setActiveIdx] = useState(0)
@@ -20,6 +21,13 @@ export default function Chrome() {
     [],
   )
 
+  const [theme, setTheme] = useState(getTheme)
+  useEffect(() => {
+    const on = (e) => setTheme(e.detail)
+    window.addEventListener('themechange', on)
+    return () => window.removeEventListener('themechange', on)
+  }, [])
+
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
 
   const handleMenuToggle = () => {
@@ -29,7 +37,7 @@ export default function Chrome() {
   const headerClasses = [
     isMenuOpen ? '--menu-opened' : '',
     isScrolled ? '--scrolled' : '',
-    onDarkEnd ? '--on-dark' : ''
+    onDarkEnd || theme === 'dark' ? '--on-dark' : ''
   ].filter(Boolean).join(' ')
 
   return (
@@ -74,6 +82,22 @@ export default function Chrome() {
                 </span>
               </div>
             </a>
+
+            <button
+              id="header-theme-btn"
+              type="button"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-pressed={theme === 'dark'}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                toggleTheme(r.left + r.width / 2, r.top + r.height / 2)
+              }}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M8 1.4a6.6 6.6 0 0 1 0 13.2Z" fill="currentColor" />
+              </svg>
+            </button>
 
             <button
               id="header-right-menu-btn"

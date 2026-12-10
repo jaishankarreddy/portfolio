@@ -4,24 +4,6 @@ import { care, profile, services } from '../content'
 /* ── STICKER WALL — die-cut stickers slap onto the page one by one as you
    scroll; grab one and it lifts, tilts with your hand and can be tossed. ── */
 
-function RingSticker() {
-  return (
-    <svg viewBox="0 0 200 200" className="stk-svg">
-      <defs>
-        <path id="stk-ring" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0" />
-      </defs>
-      <circle cx="100" cy="100" r="96" fill="#fff" />
-      <circle cx="100" cy="100" r="88" fill="var(--paper)" />
-      <g className="stk-spin">
-        <text className="stk-ring-text" textLength="404" lengthAdjust="spacing">
-          <textPath href="#stk-ring" textLength="404" lengthAdjust="spacing">Built by hand · No templates · Made to last ·</textPath>
-        </text>
-      </g>
-      <path d="M100 76 L106 94 L124 94 L110 105 L115 123 L100 112 L85 123 L90 105 L76 94 L94 94 Z" fill="var(--red)" />
-    </svg>
-  )
-}
-
 function Burst({ children }) {
   const pts = []
   for (let i = 0; i < 28; i++) {
@@ -34,27 +16,6 @@ function Burst({ children }) {
       <polygon points={pts.join(' ')} fill="var(--ink)" stroke="#fff" strokeWidth="12" strokeLinejoin="round" />
       <text x="100" y="94" className="stk-burst-text">{children[0]}</text>
       <text x="100" y="124" className="stk-burst-text">{children[1]}</text>
-    </svg>
-  )
-}
-
-function Arrow() {
-  return (
-    <svg viewBox="0 0 220 140" className="stk-svg">
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M18 30 C 70 10, 150 20, 170 100 M140 82 L172 108 L196 70" stroke="#fff" strokeWidth="30" />
-        <path d="M18 30 C 70 10, 150 20, 170 100 M140 82 L172 108 L196 70" stroke="var(--ink)" strokeWidth="9" />
-      </g>
-    </svg>
-  )
-}
-
-function Hexagon() {
-  return (
-    <svg viewBox="0 0 200 220" className="stk-svg">
-      <polygon points="100,8 188,58 188,162 100,212 12,162 12,58" fill="var(--ink)" stroke="#fff" strokeWidth="14" strokeLinejoin="round" />
-      <text x="100" y="104" className="stk-hex-text">Node</text>
-      <text x="100" y="140" className="stk-hex-text">.js</text>
     </svg>
   )
 }
@@ -167,16 +128,12 @@ export function StickerWall() {
       el.addEventListener('pointerup', up)
       el.addEventListener('pointercancel', up)
     })
-    // only spin the ring sticker while the wall is on screen
     fit()
     document.fonts?.ready.then(fit)
     window.addEventListener('resize', fit)
-    const io = new IntersectionObserver(([e]) => root.classList.toggle('is-live', e.isIntersecting))
-    io.observe(root)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', fit)
-      io.disconnect()
       items.forEach((el) => {
         el.removeEventListener('pointerdown', down)
         el.removeEventListener('pointermove', move)
@@ -187,7 +144,7 @@ export function StickerWall() {
   }, [])
 
   // x, y (% of the wall), base rotation, slap order
-  const S = (x, y, rot, i, w) => ({ '--x': `${x}%`, '--y': `${y}%`, '--rot': `${rot}deg`, '--a': (0.03 + i * 0.04).toFixed(3), '--w': w })
+  const S = (x, y, rot, i, w) => ({ '--x': `${x}%`, '--y': `${y}%`, '--rot': `${rot}deg`, '--a': (0.04 + i * 0.08).toFixed(3), '--w': w })
 
   return (
     <section ref={sectionRef} className="stickers" data-scene data-view=".stickers-heading" aria-label={care.heading}>
@@ -200,31 +157,18 @@ export function StickerWall() {
           {care.values.map((v) => <li key={v}>{v}</li>)}
         </ul>
         <div className="stickers-board" aria-hidden="true">
-          <div className="stk stk--ring" style={S(9, 9, -8, 0, '11em')}><RingSticker /></div>
-          <div className="stk" style={S(77, 7, 10, 1, '10em')}><Burst>{['Ships', 'fast']}</Burst></div>
-          <div className="stk" style={S(5, 57, -7, 2, 'auto')}><span className="stk-pill stk-pill--red">Pixel-perfect</span></div>
-          <div className="stk" style={S(37, 8, 6, 3, '10em')}><Arrow /></div>
-          <div className="stk stk--peel" style={S(22, 72, 11, 4, 'auto')}>
+          <div className="stk" style={S(5, 12, -7, 0, 'auto')}><span className="stk-pill stk-pill--red">Pixel-perfect</span></div>
+          <div className="stk" style={S(79, 6, 10, 1, '10em')}><Burst>{['Ships', 'fast']}</Burst></div>
+          <div className="stk stk--peel" style={S(12, 74, 9, 2, 'auto')}>
             <span className="stk-key"><kbd>Ctrl</kbd><b>+</b><kbd>S</kbd></span>
           </div>
-          <div className="stk stk--peel" style={S(44, 64, 4, 5, '12em')}>
-            <figure className="stk-stamp">
-              <span className="stk-stamp-art" aria-hidden="true">
-                <i className="stk-stamp-sun" />
-                <b>J</b>
-                <small>Made in Bengaluru</small>
-              </span>
-              <figcaption>Shipped</figcaption>
-            </figure>
-          </div>
-          <div className="stk" style={S(73, 43, 8, 6, 'auto')}>
-            <span className="stk-pill stk-pill--smile"><i>:)</i>Clean code</span>
-          </div>
-          <div className="stk stk--holo stk--peel" style={S(66, 74, -5, 7, 'auto')}>
+          <div className="stk stk--holo stk--peel" style={S(64, 78, -5, 3, 'auto')}>
             <span className="stk-holo">Angular + Next.js</span>
           </div>
-          <div className="stk" style={S(88, 63, -10, 8, '7em')}><Hexagon /></div>
-          <div className="stk" style={S(2, 32, 5, 9, 'auto')}><span className="stk-pill stk-pill--ink">Accessible by default</span></div>
+          <div className="stk" style={S(2, 42, 6, 4, 'auto')}><span className="stk-pill stk-pill--ink">Accessible by default</span></div>
+          <div className="stk" style={S(80, 50, -8, 5, 'auto')}>
+            <span className="stk-pill stk-pill--smile"><i>:)</i>Clean code</span>
+          </div>
         </div>
       </div>
     </section>

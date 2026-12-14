@@ -14,8 +14,9 @@ export const profile = {
 export const about = {
   // First thing after the hero — says plainly what you do
   heading: 'Full stack developer',
+  // [Name] marks a tool: it is underlined in pen as the paragraph reads in
   manifesto:
-    "I'm Jaishankar. I build complete web products — Angular, React and Next.js on the frontend, Node.js and Express behind them — then make them fast, findable and live, from the API to the deploy.",
+    "I'm Jaishankar. I build complete web products — [Angular], [React] and [Next.js] on the frontend, [Node.js] and [Express] behind them — then make them fast, findable and live, from the API to the deploy.",
   stats: [
     { value: '6', label: 'Client sites live in production' },
     { value: '5+', label: 'ERP modules built in Angular' },
@@ -26,13 +27,8 @@ export const about = {
 export const skills = {
   heading: 'Skills & tools',
   intro: 'The tools I reach for, from the first commit to production.',
-  // The skills sheet reads as one sentence. [Name] marks a tool: it gets
-  // underlined, and pointing at it opens its card (what / how, from the groups below).
-  sentence:
-    'I build interfaces in [Angular], [Next.js] and [React], written in [TypeScript] and [JavaScript] and styled with [Tailwind]. ' +
-    'Behind them, [Node.js] and [Express] serve [REST] APIs over [MongoDB], with [Sanity] when clients edit their own pages. ' +
-    'Company sites ship through [Jenkins] to [AWS EC2], versioned in [Git] and kept fast with [Lighthouse].',
-  // Each tool's hover card: `what` it is, and `how` I use it. No client names here.
+  // The skills list, by group: each tool shows `what` it is; pointing at it
+  // (or tapping it) shows `how` I use it. No client names here.
   groups: [
     {
       label: 'Frontend',

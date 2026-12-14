@@ -1,16 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { about, profile, skills } from '../content'
 import { store, subscribe } from '../scrollStore'
-import { SKILL_ICONS } from '../skillIcons'
+import { SKILL_ICONS, SKILL_MARKS } from '../skillIcons'
 
-/** Words that brighten one by one as --q passes their threshold */
+/** Words that brighten one by one as --q passes their threshold. [Name]
+ *  marks a tool: a pen line is drawn under it as it brightens. */
 function Words({ text, from, to }) {
-  const tokens = text.split(/\s+/)
-  return tokens.map((w, i) => (
-    <span key={i} className="w" style={{ '--a': (from + ((to - from) * i) / tokens.length).toFixed(3) }}>
-      {w}{' '}
-    </span>
-  ))
+  const tokens = text.match(/\[[^\]]+\]\S*|\S+/g) || []
+  return tokens.map((w, i) => {
+    const tool = /^\[([^\]]+)\](.*)$/.exec(w)
+    return (
+      <span key={i} className="w" style={{ '--a': (from + ((to - from) * i) / tokens.length).toFixed(3) }}>
+        {tool ? <><span className="w-tool">{tool[1]}</span>{tool[2]}</> : w}{' '}
+      </span>
+    )
+  })
 }
 
 /**
@@ -54,144 +58,113 @@ function InkName({ first, last, svgRef }) {
   )
 }
 
-/* ── SKILLS — one sentence; the tools in it are underlined like a marked-up
-   page. Pointing at one pins a small paper card to it: logo, what kind of
-   tool it is, and how I use it. ─────────────────────────────── */
-const TOOL = Object.fromEntries(skills.groups.flatMap((g) => g.items.map((it) => [it.name, { ...it, group: g.label }])))
-const SENTENCE = (() => {
-  const parts = skills.sentence.split(/(\[[^\]]+\])/).filter(Boolean)
-  const tools = parts.filter((t) => t[0] === '[').length
-  let n = 0
-  return parts.map((t) =>
-    t[0] === '[' ? { tool: t.slice(1, -1), a: 0.12 + (n++ / Math.max(1, tools - 1)) * 0.62 } : { text: t },
-  )
-})()
+/* ── SKILLS — a plain section of its own after About: every tool in a
+   clean list by group (logo, name, one line on what it is). Pointing at
+   one, or tapping it, pins a paper slip with how I use it. ────────── */
 const CARD_W = 320
 
-function ToolLogo({ name }) {
+function SkillMark({ name }) {
   const icon = SKILL_ICONS[name]
   return (
-    <span className="skc-logo" aria-hidden="true">
-      {icon ? (
-        <svg viewBox="0 0 24 24"><path d={icon.path} /></svg>
-      ) : (
-        <b>{name.split(' ').pop().slice(0, 4)}</b>
-      )}
+    <span className="skl-mark" aria-hidden="true">
+      {icon ? <svg viewBox="0 0 24 24"><path d={icon.path} /></svg> : <b>{SKILL_MARKS[name] || name.slice(0, 3)}</b>}
     </span>
   )
 }
 
-function ToolCard({ at }) {
-  const info = TOOL[at.tool] || {}
+function HowCard({ at }) {
   const ref = useRef(null)
-  // Place the slip where it fits inside the sheet: above the word if there is
-  // room under the header, else below it, else clamped to the roomier side.
+  // under the row if the slip fits on screen there, else above it
   useLayoutEffect(() => {
     const card = ref.current
-    const parent = card?.offsetParent
-    const sks = card?.closest('.sks')
-    const root = card?.closest('.sks-root')
-    if (!card || !parent || !sks || !root) return
-    const py = parent.getBoundingClientRect().top
-    const minY = sks.getBoundingClientRect().top - py
-    const maxY = root.getBoundingClientRect().bottom - 14 - py
+    if (!card) return
     const h = card.offsetHeight
-    const above = at.y - 12 - h
-    const below = at.y + at.h + 12
-    let top, side
-    if (above >= minY) { top = above; side = 'above' }
-    else if (below + h <= maxY) { top = below; side = 'below' }
-    else {
-      side = at.y - minY > maxY - (at.y + at.h) ? 'above' : 'below'
-      top = Math.max(minY, Math.min(maxY - h, side === 'above' ? above : below))
-    }
-    card.style.top = `${Math.round(top)}px`
-    card.dataset.side = side
+    const up = at.vy + at.h + 12 + h > window.innerHeight - 12 && at.vy - 12 - h > 72
+    card.style.top = `${Math.round(up ? at.y - 12 - h : at.y + at.h + 12)}px`
+    card.dataset.side = up ? 'above' : 'below'
   }, [at])
   return (
-    <div
-      ref={ref}
-      className="skc"
-      style={{ left: `${at.x}px`, top: `${at.y}px` }}
-    >
-      <div className="skc-head">
-        <ToolLogo name={at.tool} />
-        <div>
-          <p className="skc-name">{at.tool}</p>
-          <p className="skc-group">{info.group}</p>
-        </div>
-      </div>
-      {info.what && <p className="skc-what">{info.what}</p>}
-      {info.how && (
-        <div className="skc-body">
-          <p className="skc-label">How I use it</p>
-          <p className="skc-how">{info.how}</p>
-        </div>
-      )}
+    <div ref={ref} id="skl-how" role="tooltip" className="skc" style={{ left: `${at.x}px`, top: `${at.y + at.h + 12}px` }}>
+      <p className="skc-label">How I use it</p>
+      <p className="skc-how">{at.how}</p>
     </div>
   )
 }
 
-function SkillsSheet({ active, setActive }) {
-  // touch: a tap anywhere but a tool puts the card away
+function Skills() {
+  const sectionRef = useRef(null)
+  const [active, setActive] = useState(null)
+  // touch: a tap anywhere but a tool puts the slip away
   useEffect(() => {
     if (!active) return
-    const off = (e) => { if (e.pointerType !== 'mouse' && !e.target.closest?.('.sks-tool')) setActive(null) }
+    const off = (e) => { if (e.pointerType !== 'mouse' && !e.target.closest?.('.skl-item')) setActive(null) }
     document.addEventListener('pointerdown', off)
     return () => document.removeEventListener('pointerdown', off)
-  }, [active, setActive])
-  const show = (e, tool) => {
-    const el = e.currentTarget
-    const box = el.offsetParent
+  }, [active])
+  const show = (e, item) => {
+    const sec = sectionRef.current
+    const row = e.currentTarget.getBoundingClientRect()
+    const box = sec.getBoundingClientRect()
+    const name = e.currentTarget.querySelector('.skl-name').getBoundingClientRect()
+    const w = Math.min(CARD_W, sec.clientWidth - 32)
     setActive({
-      tool,
-      x: Math.max(0, Math.min(el.offsetLeft, (box?.clientWidth || 0) - CARD_W)),
-      y: el.offsetTop,
-      h: el.offsetHeight,
+      name: item.name,
+      how: item.how,
+      x: Math.max(16, Math.min(name.left - box.left, sec.clientWidth - w - 16)),
+      y: row.top - box.top,
+      h: row.height,
+      vy: row.top,
     })
   }
   return (
-    <div className="sks">
-      <div className="sks-head rv" style={{ '--a': 0 }}>
-        <h2 className="heading sks-heading">{skills.heading}</h2>
-        <p className="sks-hint">Point at a tool to read more</p>
+    <section id="skills" ref={sectionRef} className="skl" data-view=".skl-in" aria-label={skills.heading}>
+      <div className="skl-head skl-in" style={{ '--a': 0.3 }}>
+        <h2 className="heading skl-heading">{skills.heading}</h2>
+        <p className="skl-intro">{skills.intro}</p>
       </div>
-      <div className="sks-text rv" style={{ '--a': 0.04 }} onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}>
-        {SENTENCE.map((t, i) =>
-          t.text ? (
-            <span key={i}>{t.text}</span>
-          ) : (
-            <button
-              key={i}
-              type="button"
-              className={`sks-tool${active?.tool === t.tool ? ' is-on' : ''}`}
-              style={{ '--a': t.a.toFixed(3) }}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && show(e, t.tool)}
-              // keyboard focus only: a tap also focuses, and its click would then toggle the card shut
-              onFocus={(e) => e.currentTarget.matches(':focus-visible') && show(e, t.tool)}
-              onClick={(e) => (active?.tool === t.tool && e.nativeEvent.pointerType !== 'mouse' ? setActive(null) : show(e, t.tool))}
-            >
-              {t.tool}
-            </button>
-          ),
-        )}
-        {active && <ToolCard key={active.tool} at={active} />}
+      <div className="skl-groups" onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}>
+        {skills.groups.map((g, gi) => (
+          <div key={g.label} className="skl-group skl-in" style={{ '--a': (0.4 + gi * 0.07).toFixed(2) }}>
+            <h3 className="skl-label">{g.label}</h3>
+            <ul className="skl-list">
+              {g.items.map((it) => (
+                <li key={it.name}>
+                  <button
+                    type="button"
+                    className={`skl-item${active?.name === it.name ? ' is-on' : ''}`}
+                    aria-describedby={active?.name === it.name ? 'skl-how' : undefined}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && show(e, it)}
+                    // keyboard focus only: a tap also focuses, and its click would then toggle the slip shut
+                    onFocus={(e) => e.currentTarget.matches(':focus-visible') && show(e, it)}
+                    onBlur={() => setActive(null)}
+                    onKeyDown={(e) => e.key === 'Escape' && setActive(null)}
+                    onClick={(e) => (active?.name === it.name && e.nativeEvent.pointerType !== 'mouse' ? setActive(null) : show(e, it))}
+                  >
+                    <SkillMark name={it.name} />
+                    <span className="skl-name">{it.name}</span>
+                    <span className="skl-what">{it.what}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
-    </div>
+      {active && <HowCard key={active.name} at={active} />}
+    </section>
   )
 }
 
-/* Stack timeline, in screens scrolled into the section. The sheets are
-   sticky, so each one simply scrolls up over the last at scroll speed:
-   About covers the name over the first screen, holds while its copy reads
-   in, then Skills covers About the same way and holds. */
-const HOLD_ABOUT = 0.7
-const HOLD_SKILLS = 0.6
-const LEN = 2 + HOLD_ABOUT + HOLD_SKILLS // the section's scroll length (its height less one screen)
+/* Stack timeline, in screens scrolled into the section. Both sheets are
+   sticky, so About simply scrolls up over the name at scroll speed (the
+   first screen), then stays while its copy reads in. The Skills section
+   after the stack is pulled up one screen, so from HOLD on it scrolls up
+   over About the same way. */
+const HOLD = 1.6 // About stays until here, then Skills starts coming up
+const LEN = 1 + HOLD // the stack's scroll length (its height less one screen)
 const ABOUT_Q = [0.3, 1.4] // About's copy reads in as it rises and lands
-const SKILLS_Q = [1.3 + HOLD_ABOUT, 2.4 + HOLD_ABOUT]
 // while About is under the header (p = screens / LEN, for scrollStore)
-const UNDER_ABOUT = `${(0.95 / LEN).toFixed(3)},${((1.95 + HOLD_ABOUT) / LEN).toFixed(3)}`
+const UNDER_ABOUT = `${(0.95 / LEN).toFixed(3)},${((HOLD + 0.95) / LEN).toFixed(3)}`
 const REST = 520, BOLD = 700 // variable weight of a letter at rest / at full swell
 const WAVE_MS = 1500
 
@@ -200,22 +173,19 @@ const seg = (p, [a, b]) => clamp01((p - a) / (b - a))
 const ease = (t) => t * t * (3 - 2 * t)
 
 /**
- * HERO STACK — three sticky sheets: the name, then About scrolls up over
- * it, then Skills over About. Nothing here moves them; this only reads the
- * copy in and swells the name's letters near the cursor (a wave on touch).
+ * HERO STACK — two sticky sheets: the name, then About scrolls up over it;
+ * then the Skills section comes up over About. Nothing here moves them;
+ * this only reads About's copy in and swells the name's letters near the
+ * cursor (a wave on touch).
  */
 export default function Hero() {
   const sectionRef = useRef(null)
-  const r = { hero: useRef(null), aboutCopy: useRef(null), skills: useRef(null), name: useRef(null) }
-  const [active, setActive] = useState(null)
+  const r = { hero: useRef(null), aboutCopy: useRef(null), name: useRef(null) }
 
   useEffect(() => {
     const section = sectionRef.current
     const hero = r.hero.current
-    const reveals = [
-      { el: r.aboutCopy.current, range: ABOUT_Q, last: -1 },
-      { el: r.skills.current, range: SKILLS_Q, last: -1 },
-    ]
+    const reveals = [{ el: r.aboutCopy.current, range: ABOUT_Q, last: -1 }]
     const reduced = store.reducedMotion
     const fine = window.matchMedia('(pointer: fine)').matches
     let vh = 1, top = 0, raf = 0, visible = false
@@ -381,56 +351,52 @@ export default function Hero() {
   const [first, ...rest] = profile.name.split(' ')
   const last = rest.join(' ')
   return (
-    <section
-      id="hero"
-      ref={sectionRef}
-      className="stack"
-      data-scene="quiet"
-      data-dark={UNDER_ABOUT}
-      data-light={UNDER_ABOUT}
-      aria-label={`${profile.name} — ${profile.role}`}
-    >
-      {/* where the menu lands: each sheet in place with its copy read in */}
-      <span id="about" className="anchor" style={{ top: '130vh' }} />
-      <span id="skills" className="anchor" style={{ top: `${Math.round((2.3 + HOLD_ABOUT) * 100)}vh` }} />
+    <>
+      <section
+        id="hero"
+        ref={sectionRef}
+        className="stack"
+        data-scene="quiet"
+        data-dark={UNDER_ABOUT}
+        data-light={UNDER_ABOUT}
+        aria-label={`${profile.name} — ${profile.role}`}
+      >
+        {/* where the menu lands: About in place with its copy read in */}
+        <span id="about" className="anchor" style={{ top: '130vh' }} />
 
-      {/* the name */}
-      <div className="sheet sheet--hero" ref={r.hero}>
-        <div className="mh">
-          <h1 className="sr-only">{profile.name}, {profile.role}</h1>
-          <p className="mh-meta" aria-hidden="true">{profile.role}<br />{profile.location}</p>
-          <InkName first={first} last={last} svgRef={r.name} />
-        </div>
-      </div>
-
-      {/* About scrolls up over it, then stays while its copy reads in */}
-      <div className="sheet sheet--about">
-        <div className="about-sheet" ref={r.aboutCopy}>
-          <div className="about-copy">
-            <h2 className="heading rv" style={{ '--a': 0.02 }}>{about.heading}</h2>
-            <p className="manifesto">
-              <Words text={about.manifesto} from={0.1} to={0.7} />
-            </p>
+        {/* the name */}
+        <div className="sheet sheet--hero" ref={r.hero}>
+          <div className="mh">
+            <h1 className="sr-only">{profile.name}, {profile.role}</h1>
+            <p className="mh-meta" aria-hidden="true">{profile.role}<br />{profile.location}</p>
+            <InkName first={first} last={last} svgRef={r.name} />
           </div>
-          <dl className="stats">
-            {about.stats.map((s, i) => (
-              <div key={s.label} className="stat rv" style={{ '--a': 0.45 + i * 0.08 }}>
-                <dt className="stat-value"><Odometer value={s.value} a={0.45 + i * 0.08} /></dt>
-                <dd className="stat-label">{s.label}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
-      </div>
-      <div className="stack-hold" style={{ height: `${HOLD_ABOUT * 100}vh` }} aria-hidden="true" />
 
-      {/* then Skills over About */}
-      <div className="sheet sheet--skills">
-        <div className="sks-root" ref={r.skills}>
-          <SkillsSheet active={active} setActive={setActive} />
+        {/* About scrolls up over it, then stays while its copy reads in */}
+        <div className="sheet sheet--about">
+          <div className="about-sheet" ref={r.aboutCopy}>
+            <div className="about-copy">
+              <h2 className="heading rv" style={{ '--a': 0.02 }}>{about.heading}</h2>
+              <p className="manifesto">
+                <Words text={about.manifesto} from={0.1} to={0.7} />
+              </p>
+            </div>
+            <dl className="stats">
+              {about.stats.map((s, i) => (
+                <div key={s.label} className="stat rv" style={{ '--a': 0.45 + i * 0.08 }}>
+                  <dt className="stat-value"><Odometer value={s.value} a={0.45 + i * 0.08} /></dt>
+                  <dd className="stat-label">{s.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
-      </div>
-      <div className="stack-hold" style={{ height: `${HOLD_SKILLS * 100}vh` }} aria-hidden="true" />
-    </section>
+        <div className="stack-hold" style={{ height: `${HOLD * 100}vh` }} aria-hidden="true" />
+      </section>
+
+      {/* then Skills, a section of its own, comes up over About */}
+      <Skills />
+    </>
   )
 }

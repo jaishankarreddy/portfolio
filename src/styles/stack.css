@@ -1,7 +1,8 @@
-/* ═══ HERO STACK — three sticky sheets ══════════════════════════════
-   Name → ink About → Skills. Every sheet is sticky, so the next one just
-   scrolls up over it at scroll speed — no script moves them. The
-   .stack-hold spacers keep a sheet in place while its copy reads in.
+/* ═══ HERO STACK — two sticky sheets, then Skills ═══════════════════
+   Name → ink About. Both sheets are sticky, so About just scrolls up over
+   the name at scroll speed — no script moves them. The .stack-hold spacer
+   keeps About in place while its copy reads in, and the Skills section
+   (.skl, pulled up one screen) then scrolls up over it the same way.
    Later siblings paint on top: no z-index. */
 .stack { position: relative; }
 .sheet {
@@ -14,9 +15,9 @@
   --band: 0 20vh 0 var(--sheet);
   box-shadow: var(--band);
 }
-.sheet--hero, .sheet--skills { --sheet: var(--paper); }
+.sheet--hero { --sheet: var(--paper); }
 /* the sheet coming up casts a soft shadow onto the one it covers */
-.sheet--about, .sheet--skills { box-shadow: 0 -18px 44px -24px rgba(0, 0, 0, 0.4), var(--band); }
+.sheet--about { box-shadow: 0 -18px 44px -24px rgba(0, 0, 0, 0.4), var(--band); }
 /* About is the reverse side of the palette: ink, sand type */
 .sheet--about {
   --sheet: #0f0f10;
@@ -58,87 +59,102 @@ html.is-ready .mh-meta { animation: intro-rise 1s var(--ease-intro) 1.2s backwar
 .about-sheet .stats { grid-template-columns: 1fr; gap: 2.4vh; margin-top: 0; min-width: 240px; }
 .about-sheet .stat-value { font-size: clamp(44px, 4.4vw, 72px); }
 
-/* ── Skills: one sentence, the tools underlined in pen ── */
-.sks-root { position: absolute; inset: 0; }
-.sks {
-  position: absolute; inset: calc(var(--header-h) + 1vh) var(--gutter) 6vh;
-  display: grid; grid-template-rows: auto 1fr; row-gap: 3vh;
-  /* prose in a warm pencil grey taken from the paper itself, tools in ink */
-  --prose: color-mix(in srgb, var(--ink) 36%, var(--paper));
+/* tools named in the About paragraph: a pen line drawn under each as it brightens (--r from .w) */
+.w-tool {
+  background: linear-gradient(var(--red), var(--red)) no-repeat 0 94% / calc(var(--r, 0) * 100%) 0.07em;
 }
-.sks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4vw; }
-.sks-heading { font-size: clamp(30px, 2.6vw, 44px); }
-.sks-hint { font-size: 14px; color: var(--prose); }
-.sks-text {
-  position: relative; align-self: center; max-width: 30ch;
-  font-family: var(--f-display); font-weight: 600;
-  font-size: clamp(30px, min(3.9vw, 6.6vh), 66px); line-height: 1.14; letter-spacing: -0.028em;
-  color: var(--prose);
-}
-.sks-tool {
-  display: inline; padding: 0; border: 0; margin: 0; font: inherit; letter-spacing: inherit;
-  background: none; cursor: pointer; white-space: nowrap;
-  --r: clamp(0, calc((var(--q, 0) - var(--a)) * 9), 1);
-  color: color-mix(in srgb, var(--ink) calc(var(--r) * 100%), var(--prose));
-  /* the pen stroke draws left to right as the sentence is read */
-  background-image: linear-gradient(var(--u, var(--red)), var(--u, var(--red)));
-  background-repeat: no-repeat; background-position: 0 94%;
-  background-size: calc(var(--r) * 100%) 0.06em;
-  transition: color 0.25s ease, background-size 0.3s var(--ease);
-}
-.sks-text:has(.sks-tool.is-on) .sks-tool:not(.is-on) { color: color-mix(in srgb, var(--ink) 55%, var(--paper)); }
-button.sks-tool.is-on { background-size: 100% 0.14em; }
-button.sks-tool:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 4px; }
 
-/* the card pinned to a tool: a slip of lighter paper */
+/* ── SKILLS — a plain section, pulled up one screen so it scrolls over the held About sheet ── */
+.skl {
+  position: relative; z-index: 1;
+  margin-top: -100vh; margin-top: -100svh;
+  min-height: 100vh; min-height: 100svh;
+  padding: calc(var(--header-h) + 7vh) var(--gutter) 14vh;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 -18px 44px -24px rgba(0, 0, 0, 0.4);
+}
+/* head and groups settle in as the section comes up (--v from scrollStore) */
+.skl-in {
+  --r: clamp(0, calc((var(--v, 0) - var(--a, 0)) * 4), 1);
+  opacity: var(--r);
+  transform: translate3d(0, calc((1 - var(--r)) * 28px), 0);
+}
+.skl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4vw; }
+.skl-intro { max-width: 30ch; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.5; color: var(--ink-2); text-align: right; }
+.skl-groups {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start;
+  column-gap: clamp(28px, 4vw, 72px); margin-top: clamp(40px, 9vh, 96px);
+}
+.skl-label {
+  padding-bottom: 14px; border-bottom: 1px solid var(--line-strong);
+  font-family: var(--f-sans); font-weight: 500; font-size: 14px; letter-spacing: 0; color: var(--ink-3);
+}
+.skl-list { list-style: none; margin: 0; padding: 0; }
+.skl-item {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 16px;
+  width: 100%; padding: 16px 0; margin: 0;
+  border: 0; border-bottom: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; text-align: left; cursor: default;
+}
+.skl-mark {
+  grid-row: 1 / span 2; display: grid; place-items: center; width: 26px; height: 26px;
+  color: var(--ink);
+}
+.skl-mark svg { width: 21px; height: 21px; fill: currentColor; }
+.skl-mark b { font: 700 11px/1 var(--f-sans); letter-spacing: 0.01em; white-space: nowrap; }
+.skl-name {
+  grid-column: 2; justify-self: start; padding-bottom: 2px;
+  font-family: var(--f-display); font-weight: 600; font-size: clamp(20px, 1.6vw, 26px); line-height: 1.1; letter-spacing: -0.015em;
+  /* the same pen line as the About paragraph, drawn on hover */
+  background: linear-gradient(var(--red), var(--red)) no-repeat 0 100% / 0 0.08em;
+  transition: background-size 0.35s var(--ease);
+}
+.skl-what { grid-column: 2; margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--ink-3); }
+.skl-item:hover .skl-name, .skl-item.is-on .skl-name { background-size: 100% 0.08em; }
+.skl-item:focus-visible { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 6px; }
+
+/* the slip pinned to a tool: how I use it, on lighter paper */
 .skc {
   position: absolute; z-index: 5; width: 320px;
-  padding: 18px 20px 18px; border-radius: 14px;
+  padding: 16px 18px; border-radius: 14px;
   background: var(--slip); color: var(--ink);
   --slip: color-mix(in srgb, var(--paper) 55%, #fff);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 24px 50px -24px rgba(40, 26, 14, 0.45), 0 0 0 1px rgba(40, 26, 14, 0.06);
   font-family: var(--f-sans); font-weight: 500; letter-spacing: 0; line-height: 1.4;
-  pointer-events: none; rotate: -1.2deg; transform-origin: 20% 100%;
+  pointer-events: none; rotate: 1deg; transform-origin: 20% 0;
   animation: skc-in 0.35s var(--ease) both;
 }
-.skc[data-side='below'] { transform-origin: 20% 0; rotate: 1deg; }
+.skc[data-side='above'] { transform-origin: 20% 100%; rotate: -1.2deg; }
 /* night: a slip a shade lighter than the dark paper, not a grey wash */
 [data-theme='dark'] .skc {
   --slip: color-mix(in srgb, var(--paper) 90%, #fff);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 28px 60px -22px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 @keyframes skc-in { from { opacity: 0; scale: 0.94; } }
-.skc-head { display: flex; align-items: center; gap: 14px; }
-.skc-logo {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 12px; background: var(--ink); color: var(--paper);
-}
-.skc-logo svg { width: 24px; height: 24px; fill: currentColor; }
-.skc-logo b { font: 700 13px/1 var(--f-sans); letter-spacing: 0.02em; }
-.skc-name { font-family: var(--f-display); font-weight: 600; font-size: 22px; line-height: 1.1; letter-spacing: -0.015em; }
-.skc-group { font-size: 13px; color: var(--ink-3); }
-.skc-body { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .skc-label { font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
-.skc-what { margin-top: 14px; font-size: 15px; line-height: 1.45; color: var(--ink); }
-.skc-how { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.skc-how { font-size: 15px; line-height: 1.5; color: var(--ink); }
 
 @media (max-width: 900px) {
   .mh { inset: calc(var(--header-h) + 2vh) 16px 4vh; }
 
-  .about-sheet { left: 16px; right: 16px; top: calc(var(--header-h) + 1vh); grid-template-columns: 1fr; gap: 2.6vh; transform: none; }
+  /* centred in the space under the header (top-aligned if a short screen can't fit it) */
+  .about-sheet { left: 16px; right: 16px; top: calc(var(--header-h) + 1vh); bottom: 4vh; grid-template-columns: 1fr; align-content: safe center; gap: 2.6vh; transform: none; }
   .about-sheet .heading { font-size: 30px; margin-bottom: 10px; }
   .about-sheet .manifesto { font-size: 17px; }
   .about-sheet .stats { grid-template-columns: repeat(3, 1fr); gap: 12px; min-width: 0; }
   .about-sheet .stat-value { font-size: 30px; }
   .about-sheet .stat-label { font-size: 11px; }
 
-  .sks { inset: calc(var(--header-h) - 4px) 16px 3vh; row-gap: 2vh; }
-  .sks-heading { font-size: 26px; }
-  .sks-hint { display: none; }
-  .sks-text { font-size: clamp(24px, 7vw, 34px); line-height: 1.16; }
+  .skl { padding: calc(var(--header-h) + 4vh) 16px 10vh; }
+  .skl-head { flex-direction: column; gap: 10px; }
+  .skl-intro { text-align: left; }
+  .skl-groups { grid-template-columns: minmax(0, 1fr); row-gap: 40px; margin-top: 36px; }
+  .skl-item { padding: 14px 0; }
+  .skl-name { font-size: 21px; }
   .skc { width: min(320px, calc(100vw - 32px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nm, .mh-meta { animation: none !important; }
+  .skl-in { opacity: 1; transform: none; }
 }

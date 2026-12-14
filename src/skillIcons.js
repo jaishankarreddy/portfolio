@@ -1,5 +1,5 @@
-// Logos for the skills sheet's hover card (simple-icons, imported one by one
-// so only these end up in the bundle). Tools without a logo show their initials.
+// Logos for the skills list (simple-icons, imported one by one so only
+// these end up in the bundle). Tools without one show a short text mark.
 import {
   siAngular, siExpress, siGit, siJavascript, siJenkins, siLighthouse, siMongodb,
   siNextdotjs, siNodedotjs, siReact, siSanity, siTailwindcss, siTypescript,
@@ -19,4 +19,10 @@ export const SKILL_ICONS = {
   Jenkins: siJenkins,
   Git: siGit,
   Lighthouse: siLighthouse,
+}
+
+// simple-icons has no logo for these
+export const SKILL_MARKS = {
+  REST: '{ }',
+  'AWS EC2': 'EC2',
 }

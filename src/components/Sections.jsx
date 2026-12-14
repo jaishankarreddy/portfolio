@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { contact, experience, process, profile, skills, work } from '../content'
+import { contact, experience, process, profile, work } from '../content'
 import { scrollToId, store, subscribe } from '../scrollStore'
 import { GithubIcon, LinkedinIcon } from './Icons'
-import { SKILL_ICONS } from '../skillIcons'
+import { createTear } from '../paper/tear'
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -22,210 +22,6 @@ function Letters({ text, from = 0.1, step = 0.012, className = 'lh-char' }) {
   ))
 }
 
-function SkillIcon({ name }) {
-  const icon = SKILL_ICONS[name]
-  if (!icon) return <span className="skill-icon" aria-hidden="true" />
-  return (
-    <span className="skill-icon" style={{ '--brand': icon.color }} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        {icon.stroke ? (
-          <path d={icon.path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <path d={icon.path} fill="currentColor" />
-        )}
-      </svg>
-    </span>
-  )
-}
-
-const SKILL_ITEMS = skills.groups.flatMap((g) => g.items.map((name) => ({ name, group: g.label })))
-
-export function Skills() {
-  const sectionRef = useRef(null)
-  const ringRef = useRef(null)
-
-  // The drum is driven from JS: per-item cos() in CSS restyled ~20 items
-  // every frame. Here each item is written only when its value changes.
-  useEffect(() => {
-    const section = sectionRef.current
-    const ring = ringRef.current
-    const items = [...ring.children]
-    const n = items.length
-    const step = 360 / n
-    const last = items.map(() => ({ o: -1, h: -1 }))
-    let top = 0, len = 1, raf = 0, visible = false, lastRot = NaN
-    const measure = () => {
-      top = section.getBoundingClientRect().top + window.scrollY
-      len = Math.max(1, section.offsetHeight - window.innerHeight)
-      lastRot = NaN
-      wake()
-    }
-    const tick = () => {
-      raf = 0
-      if (!visible) return
-      const p = clamp01((store.scrollY - top) / len)
-      const rot = clamp01((p - 0.03) / 0.72) * (n - 1) * step
-      if (rot === lastRot) return
-      lastRot = rot
-      ring.style.transform = `translateZ(-3.1em) rotateX(${rot.toFixed(2)}deg)`
-      for (let i = 0; i < n; i++) {
-        const raw = Math.cos(((rot - i * step) * Math.PI) / 180)
-        const c = Math.max(0, raw)
-        // past ~100° an item faces away (backface-hidden): drop it from compositing
-        const o = raw < -0.17 ? 0 : Math.round((0.1 + 0.9 * c * c * c) * 100) / 100
-        const h = Math.round(clamp01((c - 0.94) * 16.6) * 50) / 50
-        const L = last[i]
-        if (o !== L.o) {
-          items[i].style.opacity = String(o)
-          if ((o === 0) !== (L.o === 0)) items[i].style.visibility = o === 0 ? 'hidden' : ''
-          L.o = o
-        }
-        if (h !== L.h) { items[i].style.setProperty('--hot', String(h)); L.h = h }
-      }
-    }
-    function wake() { if (!raf && visible) raf = requestAnimationFrame(tick) }
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake() })
-    io.observe(section)
-    const unsub = subscribe(wake)
-    measure()
-    window.addEventListener('resize', measure)
-    return () => {
-      cancelAnimationFrame(raf)
-      io.disconnect()
-      unsub()
-      window.removeEventListener('resize', measure)
-    }
-  }, [])
-
-  return (
-    <section
-      ref={sectionRef}
-      id="skills"
-      className="skills2"
-      style={{ '--n': SKILL_ITEMS.length, '--step': `${360 / SKILL_ITEMS.length}deg` }}
-      data-view=".skills2-copy"
-     
-      aria-label="Skills"
-    >
-      <div className="scene-pin skills2-pin">
-        <div className="skills2-copy">
-          <h2 className="heading heading--xl">
-            <Letters text={skills.heading} from={0.02} step={0.01} />
-          </h2>
-          <p className="lead skills2-intro">{skills.intro}</p>
-          <ul className="sr-only">
-            {SKILL_ITEMS.map((it) => <li key={it.name}>{it.name}</li>)}
-          </ul>
-        </div>
-        <div className="drum" aria-hidden="true">
-          <ul className="drum-ring" ref={ringRef}>
-            {SKILL_ITEMS.map((it, i) => (
-              <li key={it.name} className="drum-item" style={{ '--i': i }}>
-                <SkillIcon name={it.name} />
-                <span className="drum-name">{it.name}</span>
-                <span className="drum-group">{it.group}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-const BUILD_LINES = [
-  { text: 'export function YourWebsite() {' },
-  { text: '  return (' },
-  { text: '    <Site domain="yourbrand.com">', part: 'frame' },
-  { text: '      <Nav links={["Work", "About", "Contact"]} />', part: 'nav' },
-  { text: '      <Hero title="Your idea, live." />', part: 'hero' },
-  { text: '      <Features count={3} />', part: 'feats' },
-  { text: '      <Contact form />', part: 'cta' },
-  { text: '    </Site>' },
-  { text: '  )' },
-  { text: '}' },
-]
-const LINE_FROM = 0.1
-const LINE_STEP = 0.058
-const COMPILE_AT = LINE_FROM + BUILD_LINES.length * LINE_STEP + 0.04
-const PART_AT = Object.fromEntries(
-  BUILD_LINES.map((l, i) => [l.part, LINE_FROM + i * LINE_STEP + 0.045]).filter(([k]) => k),
-)
-
-const TOKEN = /("[^"]*"|\b(?:export|function|return)\b|<\/?[A-Za-z0-9]+|\/?>|[{}()])/
-function tokenClass(t) {
-  if (t[0] === '"') return 'c-str'
-  if (/^(export|function|return)$/.test(t)) return 'c-kw'
-  if (t[0] === '<' || t === '>' || t === '/>') return 'c-tag'
-  if (/^[{}()]$/.test(t)) return 'c-pun'
-  return undefined
-}
-
-/* ── LIVE BUILD — the code types itself out and the website it describes
-   assembles beside it: wireframe first, then it compiles and goes live. ── */
-export function LiveBuild() {
-  return (
-    <section className="livebuild" data-scene data-view=".livebuild-heading" aria-label="Code becomes interface">
-      <div className="scene-pin livebuild-pin">
-        <h2 className="heading heading--xl livebuild-heading">
-          <Letters text="Code becomes interface" from={0.02} step={0.018} />
-        </h2>
-        <div className="livebuild-grid">
-          <pre className="editor" aria-hidden="true">
-            {BUILD_LINES.map((l, i) => (
-              <span key={i} className="code-line" style={{ '--a': (LINE_FROM + i * LINE_STEP).toFixed(3), '--len': l.text.length }}>
-                <span className="code-no">{i + 1}</span>
-                <span className="code-typed">
-                  {l.text.split(TOKEN).filter(Boolean).map((t, k) => (
-                    <span key={k} className={tokenClass(t)}>{t}</span>
-                  ))}
-                </span>
-                <i className="code-caret" />
-              </span>
-            ))}
-          </pre>
-          <div className="build-stage" style={{ '--done': COMPILE_AT.toFixed(3) }} aria-hidden="true">
-            <article className="build-card site" style={{ '--a': PART_AT.frame.toFixed(3) }}>
-              <div className="site-bar">
-                <span className="site-dots"><i /><i /><i /></span>
-                <span className="site-url">
-                  <span className="site-lock" />yourbrand.com
-                </span>
-                <span className="site-state">
-                  <span className="site-state-a">Building…</span>
-                  <span className="site-state-b">Live</span>
-                </span>
-              </div>
-              <div className="site-page">
-                <nav className="build-part site-nav" style={{ '--a': PART_AT.nav.toFixed(3) }}>
-                  <b>yourbrand</b>
-                  <span>Work</span><span>About</span><span>Contact</span>
-                </nav>
-                <div className="build-part site-hero" style={{ '--a': PART_AT.hero.toFixed(3) }}>
-                  <p className="site-title">Your idea, live.</p>
-                  <i className="site-line" /><i className="site-line site-line--short" />
-                  <span className="site-btn">Get started</span>
-                </div>
-                <div className="build-part site-feats" style={{ '--a': PART_AT.feats.toFixed(3) }}>
-                  {[0, 1, 2].map((k) => (
-                    <span key={k} className="site-feat" style={{ '--k': k }}>
-                      <i className="site-ico" /><i className="site-line" /><i className="site-line site-line--short" />
-                    </span>
-                  ))}
-                </div>
-                <div className="build-part site-form" style={{ '--a': PART_AT.cta.toFixed(3) }}>
-                  <span className="site-input">you@company.com</span>
-                  <span className="site-btn">Send</span>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
 /* ── WORK PORTAL — an ink panel rises with a giant "Work"; the camera dives
    through the hole in the "o" and lands in the dark gallery. ───────────── */
 export function WorkPortal() {
@@ -237,15 +33,15 @@ export function WorkPortal() {
   useEffect(() => {
     const section = sectionRef.current
     const word = wordRef.current
-    let top = 0, len = 1, cx = 0, cy = 0
+    const text = word.firstElementChild
+    let top = 0, cx = 0, cy = 0, vh = 1
     let raf = 0, visible = false, lastKey = ''
     const reduced = store.reducedMotion
 
     const measure = () => {
       word.style.transform = ''
-      const vh = window.innerHeight
+      vh = window.innerHeight
       top = section.getBoundingClientRect().top + window.scrollY
-      len = Math.max(1, section.offsetHeight - vh)
       // centre of the "o" counter, from the glyph's own ink box
       const o = oRef.current
       const cs = getComputedStyle(o)
@@ -265,15 +61,17 @@ export function WorkPortal() {
     const tick = () => {
       raf = 0
       if (!visible) return
-      const p = clamp01((store.scrollY - top) / len)
-      // zoom through the black counter of the "o"; fully black by p≈0.33, when Work (black) starts rising over the tail
-      const z = clamp01((p - 0.03) / 0.36)
-      const key = p.toFixed(4)
+      const y = store.scrollY - top
+      const key = y.toFixed(1)
       if (key === lastKey) return
       lastKey = key
+      // the letters set while the panel rises into view
+      text.style.setProperty('--v', clamp01((y / vh + 0.8) / 0.9).toFixed(4))
+      // zoom through the black counter of the "o"; fully black ~0.47 vh in, when Work lands
+      const z = clamp01((y / vh - 0.036) / 0.432)
       const s = reduced ? 1 : Math.exp(Math.log(240) * z * z)
       word.style.transform = s > 1.0001 ? `scale(${s.toFixed(4)})` : ''
-      word.style.opacity = reduced ? String(1 - clamp01((p - 0.3) / 0.3)) : ''
+      word.style.opacity = reduced ? String(1 - clamp01((y / vh - 0.36) / 0.36)) : ''
     }
     function wake() {
       if (!raf && visible) raf = requestAnimationFrame(tick)
@@ -294,7 +92,7 @@ export function WorkPortal() {
   }, [])
 
   return (
-    <div ref={sectionRef} className="portal" data-scene="quiet" data-view=".portal-text" data-dark="0,1" aria-hidden="true">
+    <div ref={sectionRef} className="portal" data-scene="quiet" data-dark="0,1" aria-hidden="true">
       <div className="scene-pin portal-pin">
         <div className="portal-word" ref={wordRef}>
           <span className="portal-text">
@@ -312,7 +110,8 @@ export function WorkPortal() {
 
 /* ── WORK — a curved film strip that slides sideways as you scroll ─────── */
 const HOLD_IN = 0.3 // viewport heights before the strip starts to move
-const COVER = 0.25 // viewport heights the last card holds before the section scrolls away
+const COVER = 0.35 // viewport heights the last card holds before the page tears
+const TEAR = 0.9 // viewport heights of the tear into Process (Process is pulled up over this)
 
 const hostOf = (url) => {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' }
@@ -363,7 +162,10 @@ export function Work() {
       vw = window.innerWidth
       vh = window.innerHeight
       dist = Math.max(0, track.scrollWidth - vw)
-      section.style.height = `${Math.round(vh * (1 + HOLD_IN + COVER) + dist)}px`
+      const h = Math.round(vh * (1 + HOLD_IN + COVER + TEAR) + dist)
+      // the header stays dark until the rip is half open
+      section.dataset.dark = `0,${((vh * (HOLD_IN + COVER + TEAR * 0.62) + dist) / (h - vh)).toFixed(4)}`
+      section.style.height = `${h}px`
       top = section.getBoundingClientRect().top + window.scrollY
       centers = cardRefs.current.map((c) => (c ? c.offsetLeft + c.offsetWidth / 2 : 0))
       lastKey = ''
@@ -384,7 +186,7 @@ export function Work() {
       lastKey = key
 
       track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`
-      if (ghostRef.current) ghostRef.current.style.transform = `translate3d(${(x * 0.35).toFixed(1)}px,-50%,0)`
+      if (ghostRef.current) ghostRef.current.style.transform = `translate3d(${(x * 0.35).toFixed(1)}px,42%,0)`
       for (let i = 0; i < centers.length; i++) {
         const el = cardRefs.current[i]
         if (!el) continue
@@ -401,19 +203,25 @@ export function Work() {
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake() }, { rootMargin: '20% 0px' })
     io.observe(section)
     const unsub = subscribe(wake)
+    // anything above changing height moves this section: follow the page, not just the window
+    // (and the strip itself, e.g. once fonts or styles change its length)
+    const ro = new ResizeObserver(() => measure())
+    ro.observe(document.body)
+    ro.observe(track)
     measure()
     document.fonts?.ready.then(measure)
     window.addEventListener('resize', measure)
     return () => {
       cancelAnimationFrame(raf)
       io.disconnect()
+      ro.disconnect()
       unsub()
       window.removeEventListener('resize', measure)
     }
   }, [])
 
   return (
-    <section id="work" ref={sectionRef} className="work2" data-scene="quiet" data-dark="0,1" aria-label="Selected work">
+    <section id="work" ref={sectionRef} className="work2" data-scene="quiet" data-dark="0,0.9" aria-label="Selected work">
       <div className="scene-pin work2-pin">
         <div className="work2-stage">
           <span className="work2-ghost" ref={ghostRef} aria-hidden="true">Selected work — Selected work —</span>
@@ -435,16 +243,65 @@ export function Work() {
             ))}
           </div>
         </div>
+        {/* the black page's torn edge: its light core, just outside the rip */}
+        <div className="tear-rim" aria-hidden="true" />
       </div>
     </section>
   )
 }
 
-/* ── PROCESS — four face-down cards deal out and flip over ─────────────── */
+/* ── PROCESS — the black Work page tears open onto it; then four face-down
+   cards deal out and flip over ─────────────────────────────────────────── */
 export function Process() {
+  const sectionRef = useRef(null)
+  const pinRef = useRef(null)
+  const shadeRef = useRef(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const pin = pinRef.current
+    const tear = createTear({ gap: pin, rim: document.querySelector('.work2 .tear-rim'), shade: shadeRef.current })
+    let top = 0, len = 1, raf = 0, visible = false
+    const reduced = store.reducedMotion
+
+    const measure = () => {
+      tear.resize(pin.clientWidth, pin.clientHeight)
+      top = section.getBoundingClientRect().top + window.scrollY
+      len = window.innerHeight * TEAR
+      wake()
+    }
+    const tick = () => {
+      raf = 0
+      if (!visible) return
+      const t = clamp01((store.scrollY - top) / len)
+      if (reduced) {
+        pin.style.clipPath = 'none'
+        pin.style.opacity = String(t)
+      } else tear.render(t)
+    }
+    function wake() {
+      if (!raf && visible) raf = requestAnimationFrame(tick)
+    }
+
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake() }, { rootMargin: '10% 0px' })
+    io.observe(section)
+    const unsub = subscribe(wake)
+    // Work sets its own height after fonts load: follow the page, not just the window
+    const ro = new ResizeObserver(measure)
+    ro.observe(document.body)
+    measure()
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      ro.disconnect()
+      unsub()
+    }
+  }, [])
+
   return (
-    <section id="process" className="process2" data-scene data-view=".process2-heading" aria-label={process.heading}>
-      <div className="scene-pin process2-pin">
+    <section id="process" ref={sectionRef} className="process2" data-scene data-land="90" aria-label={process.heading}>
+      <div className="scene-pin process2-pin" ref={pinRef}>
+        <div className="tear-shade" ref={shadeRef} aria-hidden="true" />
         <h2 className="heading heading--xl process2-heading">
           <Letters text={process.heading} from={0.0} step={0.008} className="lh-char lh-char--p" />
         </h2>
@@ -457,6 +314,7 @@ export function Process() {
               </div>
               <div className="deck-face deck-face--front">
                 <span className="deck-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span className="deck-big" aria-hidden="true">{i + 1}</span>
                 <h3 className="deck-title">{s.title}</h3>
                 <p className="deck-body">{s.body}</p>
               </div>
@@ -483,6 +341,18 @@ export function Experience() {
             ) : job.company}
             <span className="exp2-period">{job.period}</span>
           </p>
+          {job.was && (
+            <p className="exp2-was">
+              <span className="sr-only">Promoted from </span>
+              <span className="exp2-was-word">
+                {job.was}
+                {/* a quick pen stroke, drawn by the scroll */}
+                <svg className="exp2-strike" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M2 13 C 22 9, 40 12, 58 9.5 S 88 8, 98 6" pathLength="1" />
+                </svg>
+              </span>
+            </p>
+          )}
           <h2 className="heading exp2-role" aria-label={job.role}>
             <Letters text={job.role} from={0.04} step={0.012} className="lh-char lh-char--p" />
           </h2>
@@ -506,6 +376,51 @@ export function Experience() {
 export function Contact() {
   const [copied, setCopied] = useState(false)
   const [sent, setSent] = useState(false)
+  const sectionRef = useRef(null)
+  const sheetRef = useRef(null)
+  const shadeRef = useRef(null)
+
+  // The black receipt page lifts off this one: while its torn edge crosses the
+  // screen the brick sheet underneath rises at half speed and comes out of shade.
+  useEffect(() => {
+    const section = sectionRef.current
+    const sheet = sheetRef.current
+    const shade = shadeRef.current
+    if (store.reducedMotion) return
+    let top = 0, vh = 1, raf = 0, visible = false, last = -1
+    const measure = () => {
+      vh = window.innerHeight
+      top = section.getBoundingClientRect().top + window.scrollY
+      last = -1
+      wake()
+    }
+    const tick = () => {
+      raf = 0
+      if (!visible) return
+      const k = clamp01((store.scrollY + vh - top) / vh)
+      const key = Math.round(k * 2000)
+      if (key === last) return
+      last = key
+      const e = 1 - k
+      sheet.style.transform = e ? `translate3d(0,${(-e * vh * 0.5).toFixed(1)}px,0)` : ''
+      shade.style.opacity = (e * 0.75).toFixed(3)
+    }
+    function wake() {
+      if (!raf && visible) raf = requestAnimationFrame(tick)
+    }
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; wake() }, { rootMargin: '10% 0px' })
+    io.observe(section)
+    const unsub = subscribe(wake)
+    const ro = new ResizeObserver(measure)
+    ro.observe(document.body)
+    measure()
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      ro.disconnect()
+      unsub()
+    }
+  }, [])
 
   const copyEmail = async () => {
     try {
@@ -527,7 +442,8 @@ export function Contact() {
   }
 
   return (
-    <section id="contact" className="contact2" data-view=":scope > *" data-scene="quiet" data-dark="0,1" aria-label="Contact">
+    <section id="contact" ref={sectionRef} className="contact2" data-view=":scope > *" data-scene="quiet" data-dark="0,1" aria-label="Contact">
+      <div className="contact2-sheet" ref={sheetRef}>
       {/* Two lines, the second pushed right: one sentence spanning the page */}
       <h2 className="contact2-huge" aria-label={contact.heading}>
         <span className="contact2-line"><Letters text="Let's build" from={0.02} step={0.016} /></span>
@@ -569,6 +485,8 @@ export function Contact() {
         <span>Bengaluru, India</span>
         <button type="button" className="text-btn" onClick={() => scrollToId('hero', 2.4)}>Back to top ↑</button>
       </footer>
+      </div>
+      <div className="contact2-shade" ref={shadeRef} aria-hidden="true" />
     </section>
   )
 }

@@ -56,6 +56,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .scene-wrap { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .scene-canvas { display: block; width: 100%; height: 100%; }
 .fluid-cursor-wrap, .fluid-cursor-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 104; }
+/* the pearl trail is a dark-theme thing only (a trail still fading when the theme flips is hidden too) */
+:root:not([data-theme='dark']) .fluid-cursor-wrap { display: none; }
 main { position: relative; z-index: 6; }
 
 /* ── HERO NAME ───────────────────────────────────────────── */

@@ -13,7 +13,7 @@ function Burst({ children }) {
   }
   return (
     <svg viewBox="-10 -10 220 220" className="stk-svg">
-      <polygon points={pts.join(' ')} fill="var(--ink)" stroke="#fff" strokeWidth="12" strokeLinejoin="round" />
+      <polygon points={pts.join(' ')} fill="#090a0c" stroke="#fff" strokeWidth="12" strokeLinejoin="round" />
       <text x="100" y="94" className="stk-burst-text">{children[0]}</text>
       <text x="100" y="124" className="stk-burst-text">{children[1]}</text>
     </svg>
@@ -165,8 +165,8 @@ export function StickerWall() {
           <div className="stk stk--holo stk--peel" style={S(64, 78, -5, 3, 'auto')}>
             <span className="stk-holo">Angular + Next.js</span>
           </div>
-          <div className="stk" style={S(2, 42, 6, 4, 'auto')}><span className="stk-pill stk-pill--ink">Accessible by default</span></div>
-          <div className="stk" style={S(80, 50, -8, 5, 'auto')}>
+          <div className="stk stk--a11y" style={S(2, 42, 6, 4, 'auto')}><span className="stk-pill stk-pill--ink">Accessible by default</span></div>
+          <div className="stk stk--clean" style={S(76, 37, -8, 5, 'auto')}>
             <span className="stk-pill stk-pill--smile"><i>:)</i>Clean code</span>
           </div>
         </div>
@@ -204,10 +204,17 @@ export function Receipt() {
                 ))}
               </ul>
               <p className="rc-rule" aria-hidden="true" />
-              <p className="rc-small">Always included</p>
-              <ul className="rc-included">
-                {services.included.map((x) => <li key={x}>+ {x}</li>)}
-              </ul>
+              <div className="rc-inc">
+                <p className="rc-small">Always included</p>
+                <ul className="rc-included">
+                  {services.included.map((x) => <li key={x}>+ {x}</li>)}
+                </ul>
+                {/* stacked rubber stamp, in the free space beside the short lines */}
+                <span className="rc-stamp">
+                  <span>{services.stamp.split(' ').slice(0, -1).join(' ')}</span>
+                  <b>{services.stamp.split(' ').slice(-1)}</b>
+                </span>
+              </div>
               <p className="rc-rule" aria-hidden="true" />
               <a className="rc-total" href="#contact">
                 <span>Total</span>
@@ -218,7 +225,6 @@ export function Receipt() {
                 {BARS.map((w, i) => <i key={i} style={{ width: w * 2 + 'px', marginRight: ((i * 7) % 3) + 1 + 'px' }} />)}
               </div>
               <p className="rc-center rc-small">Thank you for scrolling</p>
-              <span className="rc-stamp">{services.stamp}</span>
             </div>
           </div>
         </div>

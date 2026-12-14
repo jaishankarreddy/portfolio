@@ -14,8 +14,28 @@
   --red: #d24f37;
 }
 
-/* theme switch: the new theme spills out from the toggle (theme.js) */
+/* Over a sheet that stays light in the dark theme (the sand About), the
+   header borrows the light palette so its pills keep their contrast */
+:root[data-theme='dark'] #header:not(.--on-dark) {
+  --paper: #e9e2d9;
+  --ink: #090a0c;
+  --ink-2: #3e444c;
+  --ink-3: #737c87;
+  --line: rgba(0, 0, 0, 0.1);
+  --line-strong: rgba(0, 0, 0, 0.22);
+}
+
+/* theme switch: the old page burns away from the toggle (theme.js) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* the old page sits on top and loses paper; every lobe cuts its own hole */
+::view-transition-old(root) { z-index: 1; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.theme-burn {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  pointer-events: none; z-index: 9999;
+  view-transition-name: theme-burn;
+}
+::view-transition-group(theme-burn),
+::view-transition-new(theme-burn) { animation: none; }
 
 /* ── Header toggle (both themes) ── */
 #header-theme-btn {
@@ -50,22 +70,6 @@
 [data-theme='dark'] .work-group.is-current .work-group-count { background: rgba(0, 0, 0, 0.14); }
 [data-theme='dark'] .hero-scroll-line { background: rgba(255, 255, 255, 0.18); }
 
-/* Skills drum: the chips glow up to near-white as they pass the centre */
-[data-theme='dark'] .drum-item .skill-icon { background: rgba(255, 255, 255, calc(0.06 + var(--hot) * 0.84)); }
-
-/* Live build: editor gets an edge, the wireframe draws in sand */
-[data-theme='dark'] .editor { background: #0c0b0a; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 80px -40px rgba(0, 0, 0, 0.8); }
-[data-theme='dark'] .build-card {
-  outline-color: rgba(235, 227, 216, calc(var(--r) * (1 - var(--d)) * 0.45));
-  background: rgba(255, 255, 255, calc(var(--d) * 0.05));
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, calc(var(--d) * 0.07)), 0 50px 90px -40px rgba(0, 0, 0, calc(var(--d) * 0.8));
-}
-[data-theme='dark'] .site-dots i { background: rgba(255, 255, 255, 0.16); }
-[data-theme='dark'] .site-url { background: rgba(255, 255, 255, 0.06); }
-[data-theme='dark'] .site-feat { background: rgba(255, 255, 255, calc(var(--d) * 0.05)); }
-[data-theme='dark'] .site-ico { background: rgba(255, 255, 255, 0.1); }
-[data-theme='dark'] .site-feat:first-child .site-ico { background: color-mix(in srgb, var(--red) calc(var(--d) * 100%), rgba(255, 255, 255, 0.1)); }
-[data-theme='dark'] .site-line { background: rgba(255, 255, 255, calc(0.16 - var(--d) * 0.05)); }
 
 /* Process deck: card faces turn charcoal; backs stay black */
 [data-theme='dark'] .deck-face--front { background: #24211e; border-color: rgba(255, 255, 255, 0.06); }
@@ -89,3 +93,5 @@
 /* Stickers are printed objects: their ink doesn't flip with the page */
 [data-theme='dark'] .stk-key kbd, [data-theme='dark'] .stk-holo { color: #090a0c; }
 [data-theme='dark'] .stk-key b { color: #3e444c; }
+/* Same for the receipt: cream paper keeps dark ink (text, total, barcode) */
+[data-theme='dark'] .receipt { --ink: #090a0c; }

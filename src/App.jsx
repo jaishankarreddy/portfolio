@@ -9,8 +9,6 @@ import {
   CursorLabel,
   Experience,
   Process,
-  LiveBuild,
-  Skills,
   Work,
   WorkPortal,
 } from './components/Sections'
@@ -83,7 +81,11 @@ export default function App() {
 
     // one fluid trail over the whole site: above every section, under the header and cursor
     const fluidWrap = document.querySelector('.fluid-cursor-wrap')
-    const fluid = !reduced && fluidWrap ? new FluidCursor(fluidWrap, { isDark: () => store.onDark || document.documentElement.dataset.theme === 'dark' }) : null
+    // dark theme only: on light paper the trail read as smudges
+    const fluid = !reduced && fluidWrap ? new FluidCursor(fluidWrap, {
+      isActive: () => document.documentElement.dataset.theme === 'dark',
+      isDark: () => store.onDark || document.documentElement.dataset.theme === 'dark',
+    }) : null
     const cleanupMagnetic = initMagneticHover('#header-right-talk-btn, #header-right-menu-btn, .submit-btn')
 
     return () => {
@@ -112,8 +114,6 @@ export default function App() {
 
       <main>
         <Hero />
-        <Skills />
-        <LiveBuild />
         <WorkPortal />
         <Work />
         <Process />

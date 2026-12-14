@@ -8,6 +8,7 @@ export default function Chrome() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [onDarkEnd, setOnDarkEnd] = useState(false)
+  const [onLight, setOnLight] = useState(false)
 
   // Driven by the scroll store (runs only when the scroll position changes);
   // React bails out of identical primitive state, so this rarely re-renders.
@@ -17,6 +18,7 @@ export default function Chrome() {
         setActiveIdx(s.activeIdx)
         setIsScrolled(s.scrollY > 32)
         setOnDarkEnd(s.onDark)
+        setOnLight(s.onLight)
       }),
     [],
   )
@@ -37,7 +39,8 @@ export default function Chrome() {
   const headerClasses = [
     isMenuOpen ? '--menu-opened' : '',
     isScrolled ? '--scrolled' : '',
-    onDarkEnd || theme === 'dark' ? '--on-dark' : ''
+    // dark theme: light chrome everywhere except over a sheet that stays light
+    (theme === 'dark' ? !onLight : onDarkEnd) ? '--on-dark' : ''
   ].filter(Boolean).join(' ')
 
   return (

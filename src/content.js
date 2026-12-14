@@ -26,10 +26,104 @@ export const about = {
 export const skills = {
   heading: 'Skills & tools',
   intro: 'The tools I reach for, from the first commit to production.',
+  // The skills sheet reads as one sentence. [Name] marks a tool: it gets
+  // underlined, and pointing at it opens its card (what / how, from the groups below).
+  sentence:
+    'I build interfaces in [Angular], [Next.js] and [React], written in [TypeScript] and [JavaScript] and styled with [Tailwind]. ' +
+    'Behind them, [Node.js] and [Express] serve [REST] APIs over [MongoDB], with [Sanity] when clients edit their own pages. ' +
+    'Company sites ship through [Jenkins] to [AWS EC2], versioned in [Git] and kept fast with [Lighthouse].',
+  // Each tool's hover card: `what` it is, and `how` I use it. No client names here.
   groups: [
-    { label: 'Frontend', items: ['React', 'Angular', 'Next.js', 'TypeScript', 'JavaScript', 'Tailwind'] },
-    { label: 'Backend & data', items: ['Node.js', 'Express', 'MongoDB', 'REST'] },
-    { label: 'Systems', items: ['Git', 'Jenkins', 'CI/CD'] },
+    {
+      label: 'Frontend',
+      items: [
+        {
+          name: 'Angular',
+          what: 'Google’s TypeScript framework for large, structured web apps.',
+          how: 'My main tool for ERP work: I build full modules (leave, grievance, academics, fees) as reusable components with forms, routing and role-based screens.',
+        },
+        {
+          name: 'Next.js',
+          what: 'A React framework with server rendering, routing and image optimisation built in.',
+          how: 'For marketing and business sites that must load fast and rank well: static pages, clean URLs and metadata for SEO.',
+        },
+        {
+          name: 'React',
+          what: 'The component library underneath Next.js.',
+          how: 'I write interfaces as small, reusable components and keep state close to where it is used.',
+        },
+        {
+          name: 'TypeScript',
+          what: 'JavaScript with types, checked before the code runs.',
+          how: 'I type API responses and component props, so mistakes show up in the editor instead of in production.',
+        },
+        {
+          name: 'JavaScript',
+          what: 'The language of the web.',
+          how: 'Everything I build runs on it: interactions, animations and the glue between the frontend and the APIs.',
+        },
+        {
+          name: 'Tailwind',
+          what: 'A utility-first CSS framework.',
+          how: 'I lay out responsive pages quickly with it, keeping spacing and colour consistent through one design scale.',
+        },
+      ],
+    },
+    {
+      label: 'Backend & data',
+      items: [
+        {
+          name: 'Node.js',
+          what: 'JavaScript on the server.',
+          how: 'I write backend services and APIs in it, so the whole product is one language end to end.',
+        },
+        {
+          name: 'Express',
+          what: 'A minimal web framework for Node.js.',
+          how: 'I use it to define API routes, middleware and validation behind the frontends I build.',
+        },
+        {
+          name: 'MongoDB',
+          what: 'A document database that stores JSON-like records.',
+          how: 'I model app data as documents and query it from Node.js through the APIs.',
+        },
+        {
+          name: 'Sanity',
+          what: 'A headless CMS: content lives in an editor, the site pulls it in.',
+          how: 'I hook it up to Next.js so clients can update their own text and images without touching code.',
+        },
+        {
+          name: 'REST',
+          what: 'A plain, resource-based way of designing web APIs.',
+          how: 'I design endpoints the frontend can rely on, with clear routes, status codes and JSON responses.',
+        },
+      ],
+    },
+    {
+      label: 'Shipping',
+      items: [
+        {
+          name: 'Jenkins',
+          what: 'An automation server for CI/CD pipelines.',
+          how: 'I set up pipelines that build and deploy a site on every push, so releases are repeatable.',
+        },
+        {
+          name: 'AWS EC2',
+          what: 'Virtual servers on Amazon Web Services.',
+          how: 'Where the sites I ship are hosted: I deploy, configure and keep them running.',
+        },
+        {
+          name: 'Lighthouse',
+          what: 'Google’s audit for speed, accessibility and SEO.',
+          how: 'I use it to find what slows a page down; my sites went from around 60 to 90+.',
+        },
+        {
+          name: 'Git',
+          what: 'Version control.',
+          how: 'Every change goes through it: feature branches, readable commits and reviews before a merge.',
+        },
+      ],
+    },
   ],
 }
 
@@ -161,6 +255,8 @@ export const experience = {
       company: 'D Square Consulting Services',
       companyUrl: 'http://dsquareconsulting.com/',
       role: 'Full Stack Developer',
+      // the title it replaced — struck through on the page as you scroll
+      was: 'Intern',
       period: 'Aug 2025 — Present',
       body:
         'Joined as an intern, full-time since November 2025. I build Campus Suite, an education ERP, and ship client websites end to end.',

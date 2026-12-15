@@ -12,8 +12,9 @@ function apply(t) {
   window.dispatchEvent(new CustomEvent('themechange', { detail: t }))
 }
 
-// The paper-burn switch (burn.js) is its own chunk: fetched, and its shaders
-// compiled, when the pointer reaches the toggle — never during the page load.
+// The switch effects (burn.js: fire going dark, ice going light) are their own
+// chunk: fetched, and their shaders compiled, when the pointer reaches the
+// toggle — never during the page load.
 let burnMod = null
 const loadBurn = () => (burnMod ??= import('./burn.js'))
 export function warmBurn() {
@@ -25,5 +26,5 @@ export function toggleTheme(x, y) {
   const next = getTheme() === 'dark' ? 'light' : 'dark'
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!document.startViewTransition || reduced) return apply(next)
-  loadBurn().then((m) => m.burn(x, y, () => apply(next))).catch(() => apply(next))
+  loadBurn().then((m) => (next === 'dark' ? m.burn : m.freeze)(x, y, () => apply(next))).catch(() => apply(next))
 }

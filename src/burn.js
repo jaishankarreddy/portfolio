@@ -1,42 +1,70 @@
-/* ── Paper burn ───────────────────────────────────────────────
-   The page catches fire at the toggle and burns away, the new theme
-   showing through the hole. Built to hold 60fps on a laptop GPU:
+/* ── Theme switch: paper burn (to dark) and freeze (to light) ──
+   The old page is eaten away from the toggle, the new theme showing
+   through the hole: going dark it catches fire and burns, going light it
+   ices over and the frost clears it away. Built to hold 60fps on a laptop
+   GPU:
 
-   - The hole is one ragged polygon (a burn front: broad lobes, finer
-     tongues, a jagged edge) that only ever grows. It is a clip-path on
+   - The hole is one ragged polygon that only ever grows: a burn front
+     (broad lobes, finer tongues, a jagged edge) or a freeze front (rounder,
+     with sharp crystal arms). It is a clip-path on
      ::view-transition-new(root), animated through ~40 keyframes that the
      browser interpolates itself.
-   - Everything that makes it look like burning paper is one WebGL pass,
-     read off the clip animation's own clock so it sits exactly on the cut:
-     a brown heat stain running ahead, a charred black rim still glowing in
-     spots, the hot front with flickering tongues, a flare where it caught.
-     Sparks and ash are GPU points. The canvas is its own view-transition
-     group, above both pages.
+   - Everything that makes it look like fire or ice is one WebGL pass, read
+     off the clip animation's own clock so it sits exactly on the cut.
+     Fire: a brown heat stain running ahead, a charred black rim still
+     glowing in spots, the hot front with flickering tongues, a flare where
+     it caught. Ice: frost veins creeping ahead, a rim of pale faceted ice
+     with glints, a hard white freezing line, a cold bloom where it started.
+     Sparks and ash, or glints and snow, are GPU points. The canvas is its
+     own view-transition group, above both pages.
    - The animation ends the moment the hole covers the screen (a clip-path
      far bigger than the viewport is still work for the compositor), and the
      GL context and its compiled shaders are kept between switches; warm()
      builds them before the first click (theme.js calls it on hover). */
-const DURATION = 1400
-const TAIL = 320 // the last sparks and ash fade after the page is gone
-const N = 144 // points on the burn front (the shader's u_r holds them)
+const DURATION = 2700 // ms for the front to reach the far corner (1400, then 2100: both felt rushed)
+const TAIL = 500 // the last sparks and ash fade after the page is gone
+const N = 144 // points on the front (the shader's u_r holds them)
 const K = 40 // clip-path keyframes
 const TAU = Math.PI * 2
-const S = 0.5 // fire canvas px per CSS px
+const S = 0.5 // effect canvas px per CSS px
 
 const hash = (i, s) => {
   const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453
   return v - Math.floor(v)
 }
 
-function makeFront(x, y) {
+/* How each front is shaped. `lobes` are waves around the circle (they can
+   pull the edge in), `spikes` are narrow arms that only push it out, `rim` is
+   the px of char / ice between the hole and the front line (same formula as
+   the shader's `cw`). */
+const STYLES = {
+  fire: {
+    lobes: [[2, 0.09], [3, 0.075], [5, 0.06], [7, 0.045], [11, 0.03], [17, 0.02], [29, 0.012]],
+    spikes: [],
+    jag: (th, t, jp, jq) => 1.8 * Math.sin(53 * th + jp + 6 * t) + 1.2 * Math.sin(89 * th + jq - 4 * t),
+    reach: (t) => 0.03 * t + 0.97 * t ** 1.85, // slow to catch, then it runs
+    rim: (th, t, seed, grow) =>
+      (5 + 4 * (0.5 + 0.5 * Math.sin(41 * th + seed + 3 * t)) + 4 * (0.5 + 0.5 * Math.sin(67 * th - seed - 5 * t))) * grow,
+  },
+  ice: {
+    lobes: [[3, 0.05], [5, 0.04], [8, 0.03], [13, 0.02]],
+    spikes: [[6, 0.16], [9, 0.1], [14, 0.07]], // crystal arms reaching ahead of the frost
+    jag: (th, t, jp, jq) => 2.6 * (Math.abs(Math.sin(31 * th + jp + 2 * t)) - 0.5) + 1.4 * Math.sin(97 * th + jq - 3 * t),
+    reach: (t) => 0.08 * t + 0.92 * t ** 1.6, // takes hold faster, spreads more evenly
+    rim: (th, t, seed, grow) =>
+      (6 + 6 * (0.5 + 0.5 * Math.sin(37 * th + seed + 2 * t)) + 5 * (0.5 + 0.5 * Math.sin(73 * th - seed - 3 * t))) * grow,
+  },
+}
+
+function makeFront(x, y, st) {
   const seed = Math.random() * TAU
   const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-  // broad lobes down to small tongues; each drifts a little as it burns
-  const harm = [[2, 0.09], [3, 0.075], [5, 0.06], [7, 0.045], [11, 0.03], [17, 0.02], [29, 0.012]]
-    .map(([k, a], i) => ({ k, a, p: hash(i, seed) * TAU, w: (hash(i, seed + 7) - 0.5) * 2.4 }))
-  const amp = harm.reduce((s, h) => s + h.a, 0)
+  // each wave drifts a little as the front moves
+  const harm = st.lobes.map(([k, a], i) => ({ k, a, p: hash(i, seed) * TAU, w: (hash(i, seed + 7) - 0.5) * 2.4 }))
+  const arms = st.spikes.map(([k, a], i) => ({ k, a, p: hash(i + 40, seed) * TAU, w: (hash(i + 40, seed + 7) - 0.5) * 0.8 }))
+  const amp = harm.reduce((s, h) => s + h.a, 0) // only lobes pull the edge in
   const end = far / (1 - amp) + 90 // by t = 1 every point is past the farthest corner
-  const R = (t) => end * (0.03 * t + 0.97 * t ** 1.85) // slow to catch, then it runs
+  const R = (t) => end * st.reach(t)
   const cos = new Float32Array(N), sin = new Float32Array(N)
   for (let i = 0; i < N; i++) { cos[i] = Math.cos((i / N) * TAU); sin[i] = Math.sin((i / N) * TAU) }
   const jp = hash(91, seed) * TAU, jq = hash(92, seed) * TAU
@@ -51,9 +79,10 @@ function makeFront(x, y) {
       const th = (i / N) * TAU
       let s = 1
       for (const h of harm) s += h.a * Math.sin(h.k * th + h.p + h.w * t)
+      for (const h of arms) s += h.a * (0.5 + 0.5 * Math.sin(h.k * th + h.p + h.w * t)) ** 8
       // a ragged edge, not a smooth flower (kept off the first spark)
-      const jag = (1.8 * Math.sin(53 * th + jp + 6 * t) + 1.2 * Math.sin(89 * th + jq - 4 * t)) * Math.min(1, rr / 40)
-      out[i] = Math.max(prev[i], rr * s + jag) // a burnt hole never shrinks
+      const jag = st.jag(th, t, jp, jq) * Math.min(1, rr / 40)
+      out[i] = Math.max(prev[i], rr * s + jag) // the hole never shrinks
     }
     frames.push(out)
     prev = out
@@ -65,7 +94,7 @@ function makeFront(x, y) {
     c > 1e-6 ? (innerWidth - x) / c : c < -1e-6 ? -x / c : Infinity,
     s > 1e-6 ? (innerHeight - y) / s : s < -1e-6 ? -y / s : Infinity,
   )
-  const MARGIN = 10 // the charred rim reaches a few px inside the hole
+  const MARGIN = 10 // the rim reaches a few px inside the hole
   const need = new Float32Array(N)
   for (let i = 0; i < N; i++) {
     const j = (i + 1) % N, m = ((i + 0.5) / N) * TAU
@@ -92,7 +121,7 @@ function makeFront(x, y) {
 
   const buf = new Float32Array(N)
   return {
-    x, y, cos, sin, seed,
+    x, y, cos, sin, seed, rim: st.rim,
     // the hole at time t, exactly as the browser interpolates the keyframes
     at(t) {
       const u = Math.min(1, Math.max(0, t)) * K
@@ -110,21 +139,18 @@ function makeFront(x, y) {
   }
 }
 
-// px of black char between the hole and the flame at angle th (same formula as the shader's `cw`)
-const charWidth = (th, t, seed, grow) =>
-  (5 + 4 * (0.5 + 0.5 * Math.sin(41 * th + seed + 3 * t)) + 4 * (0.5 + 0.5 * Math.sin(67 * th - seed - 5 * t))) * grow
-
 const FULL_VERT = `#version 300 es
 void main() {
   vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`
 
-const FIRE_FRAG = `#version 300 es
+// shared by both effects: inputs, noise, and where this pixel sits against the front
+const FRAG_HEAD = `#version 300 es
 precision highp float;
 uniform vec2 u_res;    // canvas px
 uniform float u_scale; // canvas px per CSS px
-uniform vec2 u_c;      // where it caught, CSS px
+uniform vec2 u_c;      // where it started, CSS px
 uniform vec4 u_r[36];  // the hole's radius at 144 angles, CSS px
 uniform float u_t, u_time, u_grow, u_seed;
 out vec4 o;
@@ -135,7 +161,8 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
-void main() {
+`
+const FRAG_EDGE = `
   vec2 p = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_scale;
   vec2 d = p - u_c;
   float r = length(d);
@@ -146,10 +173,13 @@ void main() {
   float fi = floor(u);
   int i0 = int(fi);
   float D = r - mix(rad(i0), rad(i0 + 1), u - fi); // px outside the hole's edge
+`
 
+const FIRE_FRAG = `${FRAG_HEAD}
+void main() {${FRAG_EDGE}
   vec3 col = vec3(0.0);
   float a = 0.0;
-  // the char: 5–13px of black paper between the hole and the flame (charWidth() in JS)
+  // the char: 5–13px of black paper between the hole and the flame (STYLES.fire.rim in JS)
   float cw = (5.0 + 4.0 * (0.5 + 0.5 * sin(41.0 * th + u_seed + 3.0 * u_t)) + 4.0 * (0.5 + 0.5 * sin(67.0 * th - u_seed - 5.0 * u_t))) * u_grow;
   float inner = -1.5 - 3.0 * noise(dir * 70.0 + u_seed); // crumbling edge, a little over the new page: no seam
   if (D > inner && D < cw + 240.0) {
@@ -182,9 +212,70 @@ void main() {
   o = vec4(col, a);
 }`
 
+const ICE_FRAG = `${FRAG_HEAD}
+vec2 hash2(vec2 p) {
+  return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+// ice facets: distance to the nearest facet border, and that facet's id (0..1)
+vec2 facets(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0;
+  vec2 id = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 c = g + hash2(i + g) - f;
+    float dd = dot(c, c);
+    if (dd < d1) { d2 = d1; d1 = dd; id = i + g; } else if (dd < d2) d2 = dd;
+  }
+  return vec2(sqrt(d2) - sqrt(d1), hash(id));
+}
+void main() {${FRAG_EDGE}
+  vec3 col = vec3(0.0);
+  float a = 0.0;
+  // the ice: 6–17px of frozen page between the hole and the freezing line (STYLES.ice.rim in JS)
+  float cw = (6.0 + 6.0 * (0.5 + 0.5 * sin(37.0 * th + u_seed + 2.0 * u_t)) + 5.0 * (0.5 + 0.5 * sin(73.0 * th - u_seed - 3.0 * u_t))) * u_grow;
+  float inner = -2.0 - 3.0 * noise(dir * 60.0 + u_seed); // a little over the new page: no seam
+  if (D > inner && D < cw + 200.0) {
+    if (D < cw) {
+      // pale ice cut into facets, brighter along their seams, a glint here and there
+      vec2 f = facets(p * 0.085 + u_seed);
+      float seam = 1.0 - smoothstep(0.0, 0.12, f.x);
+      float depth = clamp(D / max(cw, 1.0), 0.0, 1.0);
+      vec3 ice = mix(vec3(0.80, 0.90, 0.98), vec3(0.56, 0.72, 0.89), f.y * 0.6 + depth * 0.3);
+      ice = mix(ice, vec3(1.0), seam * 0.7);
+      float glint = step(0.93, f.y) * (0.5 + 0.5 * sin(u_time * 9.0 + f.y * 60.0));
+      ice = min(ice + glint * 0.5, vec3(1.0));
+      a = 0.94;
+      col = ice * a;
+    } else {
+      // frost creeping ahead: fine needles pointing outward, thinning with distance
+      float xs = D - cw;
+      float n = 0.55 * noise(dir * 38.0 + vec2(r * 0.012, u_seed)) + 0.45 * noise(p * 0.09);
+      float vein = pow(1.0 - abs(2.0 * n - 1.0), 6.0);
+      float s = (0.16 + 0.7 * vein) * exp(-xs / 55.0) * u_grow;
+      col = vec3(0.78, 0.9, 1.0) * s;
+      a = s;
+    }
+    // the freezing line: a hard white edge with a cold blue haze ahead of it
+    float x = D - cw;
+    float core = exp(-x * x / 2.0);
+    float haze = x > 0.0 ? exp(-x / 16.0) * 0.35 : 0.0;
+    vec3 e = min(vec3(0.92, 0.97, 1.0) * core + vec3(0.45, 0.7, 1.0) * haze, vec3(1.0));
+    float ea = max(e.r, max(e.g, e.b));
+    col = e + (1.0 - ea) * col;
+    a = ea + (1.0 - ea) * a;
+  }
+  // where it started: a cold bloom that fades as the frost spreads
+  float fl = clamp(1.0 - u_t / 0.18, 0.0, 1.0) * exp(-r * r / 2400.0);
+  a = clamp(a + fl * 0.8, 0.0, 1.0);
+  col = min(col + vec3(0.75, 0.9, 1.0) * fl, vec3(a));
+  o = vec4(col, a);
+}`
+
+// kind: 0 spark, 1 ash, 2 ice glint, 3 snowflake
 const DOT_VERT = `#version 300 es
 in vec2 a_pos;  // CSS px
-in vec4 a_p;    // size, life left (1..0), kind (0 spark, 1 ash), angle
+in vec4 a_p;    // size, life left (1..0), kind, angle
 uniform vec2 u_view;
 uniform float u_scale;
 out vec4 v_p;
@@ -192,7 +283,9 @@ void main() {
   v_p = a_p;
   vec2 c = a_pos / u_view * 2.0 - 1.0;
   gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
-  gl_PointSize = max(1.0, (a_p.z < 0.5 ? a_p.x * (0.5 + a_p.y) * 2.6 : a_p.x * 1.6) * u_scale);
+  float k = a_p.z;
+  float px = k < 0.5 ? a_p.x * (0.5 + a_p.y) * 2.6 : k < 1.5 ? a_p.x * 1.6 : k < 2.5 ? a_p.x * 3.2 : a_p.x * 1.8;
+  gl_PointSize = max(1.0, px * u_scale);
 }`
 
 const DOT_FRAG = `#version 300 es
@@ -202,16 +295,28 @@ out vec4 o;
 void main() {
   vec2 q = gl_PointCoord - 0.5;
   float k = v_p.y;
-  if (v_p.z < 0.5) {
+  float kind = v_p.z;
+  if (kind < 0.5) {
     // a spark, cooling from yellow to red
     float a = smoothstep(0.5, 0.0, length(q)) * k;
     o = vec4(mix(vec3(0.9, 0.18, 0.02), vec3(1.0, 0.86, 0.5), k) * a, a * 0.9);
-  } else {
+  } else if (kind < 1.5) {
     // a flake of ash, turning as it drifts
     float c = cos(v_p.w), s = sin(v_p.w);
     vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
     float a = step(abs(r.x), 0.45) * step(abs(r.y), 0.26) * 0.78 * k;
     o = vec4(vec3(0.13, 0.11, 0.1) * a, a);
+  } else if (kind < 2.5) {
+    // a glint off the ice: a small four-point star that flares and goes out
+    vec2 b = abs(q);
+    float star = smoothstep(0.16, 0.0, length(q))
+      + 0.7 * (exp(-b.x * 38.0) * smoothstep(0.5, 0.0, b.y) + exp(-b.y * 38.0) * smoothstep(0.5, 0.0, b.x));
+    float a = min(1.0, star) * sin(k * 3.14159);
+    o = vec4(vec3(0.86, 0.95, 1.0) * a, a);
+  } else {
+    // a snowflake, soft and round
+    float a = smoothstep(0.5, 0.12, length(q)) * min(1.0, k * 2.5) * 0.85;
+    o = vec4(vec3(0.95, 0.97, 1.0) * a, a);
   }
 }`
 
@@ -241,16 +346,18 @@ function gpu() {
   cv.setAttribute('aria-hidden', 'true')
   const gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) { failed = true; return null }
-  let fire, dots
+  let fire, ice, dots
   try {
     fire = program(gl, FULL_VERT, FIRE_FRAG)
+    ice = program(gl, FULL_VERT, ICE_FRAG)
     dots = program(gl, DOT_VERT, DOT_FRAG)
   } catch {
     failed = true
     return null
   }
   const U = (p, n) => gl.getUniformLocation(p, n)
-  const fu = { res: U(fire, 'u_res'), scale: U(fire, 'u_scale'), c: U(fire, 'u_c'), r: U(fire, 'u_r'), t: U(fire, 'u_t'), time: U(fire, 'u_time'), grow: U(fire, 'u_grow'), seed: U(fire, 'u_seed') }
+  const front = (p) => ({ p, res: U(p, 'u_res'), scale: U(p, 'u_scale'), c: U(p, 'u_c'), r: U(p, 'u_r'), t: U(p, 'u_t'), time: U(p, 'u_time'), grow: U(p, 'u_grow'), seed: U(p, 'u_seed') })
+  const fx = { fire: front(fire), ice: front(ice) }
   const du = { view: U(dots, 'u_view'), scale: U(dots, 'u_scale') }
   const emptyVao = gl.createVertexArray()
   const dotVao = gl.createVertexArray()
@@ -271,26 +378,29 @@ function gpu() {
   // one tiny draw with each program, so the driver finishes compiling now and not on the first frame
   cv.width = cv.height = 1
   gl.viewport(0, 0, 1, 1)
-  gl.useProgram(fire)
   gl.bindVertexArray(emptyVao)
-  gl.drawArrays(gl.TRIANGLES, 0, 3)
+  for (const p of [fire, ice]) { gl.useProgram(p); gl.drawArrays(gl.TRIANGLES, 0, 3) }
   gl.useProgram(dots)
   gl.bindVertexArray(dotVao)
   gl.drawArrays(gl.POINTS, 0, 1)
   gl.bindVertexArray(null)
   gl.clear(gl.COLOR_BUFFER_BIT)
-  G = { cv, gl, fire, dots, fu, du, emptyVao, dotVao, dotBuf, dotData }
+  G = { cv, gl, fx, dots, du, emptyVao, dotVao, dotBuf, dotData }
   return G
 }
 
 /** Builds the GL context and shaders ahead of the first switch (cheap if already built) */
 export function warm() { gpu() }
 
-function fireLayer(front) {
-  const { x, y, cos, sin, seed, cover } = front
+const onScreen = (px, py) => px > -10 && py > -10 && px < innerWidth + 10 && py < innerHeight + 10
+
+function effectLayer(front, kind) {
+  const { x, y, cos, sin, seed, cover, rim } = front
   const g = gpu()
   if (!g) return null
-  const { cv, gl, fire, dots, fu, du, emptyVao, dotVao, dotBuf, dotData } = g
+  const { cv, gl, dots, du, emptyVao, dotVao, dotBuf, dotData } = g
+  const fu = g.fx[kind]
+  const ice = kind === 'ice'
   const w = Math.ceil(innerWidth * S), h = Math.ceil(innerHeight * S)
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
   gl.viewport(0, 0, w, h)
@@ -299,47 +409,77 @@ function fireLayer(front) {
   const parts = [] // { x, y, vx, vy, life, max, size, kind, a, va }
   let raf = 0, last = 0, t0 = 0, clock = null
 
+  // fire: sparks off the flame, ash off the crumbling edge
+  const spawnFire = (r, t, grow) => {
+    for (let n = 0; n < 5 && parts.length < MAX_DOTS; n++) {
+      const i = (Math.random() * N) | 0
+      const rc = r[i] + rim((i / N) * TAU, t, seed, grow)
+      const px = x + cos[i] * rc, py = y + sin[i] * rc
+      if (!onScreen(px, py)) continue
+      const sp = 30 + Math.random() * 70
+      parts.push({
+        x: px, y: py, vx: cos[i] * sp + (Math.random() - 0.5) * 40, vy: sin[i] * sp * 0.6 - 50 - Math.random() * 80,
+        life: 0, max: 0.4 + Math.random() * 0.55, size: 0.7 + Math.random() * 1.5, kind: 0, a: 0, va: 0,
+      })
+    }
+    if (Math.random() < 0.6 && parts.length < MAX_DOTS) {
+      const i = (Math.random() * N) | 0
+      const px = x + cos[i] * r[i], py = y + sin[i] * r[i]
+      if (onScreen(px, py)) {
+        parts.push({
+          x: px, y: py, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 40,
+          life: 0, max: 0.8 + Math.random() * 0.6, size: 2 + Math.random() * 3.5, kind: 1, a: Math.random() * TAU, va: (Math.random() - 0.5) * 8,
+        })
+      }
+    }
+  }
+  // ice: glints flashing on the freezing line, snow shaken loose ahead of it
+  const spawnIce = (r, t, grow) => {
+    for (let n = 0; n < 3 && parts.length < MAX_DOTS; n++) {
+      const i = (Math.random() * N) | 0
+      const rc = r[i] + rim((i / N) * TAU, t, seed, grow) * Math.random()
+      const px = x + cos[i] * rc, py = y + sin[i] * rc
+      if (!onScreen(px, py)) continue
+      parts.push({
+        x: px, y: py, vx: cos[i] * 12, vy: sin[i] * 12,
+        life: 0, max: 0.3 + Math.random() * 0.5, size: 1.2 + Math.random() * 1.6, kind: 2, a: 0, va: 0,
+      })
+    }
+    if (Math.random() < 0.7 && parts.length < MAX_DOTS) {
+      const i = (Math.random() * N) | 0
+      const rc = r[i] + rim((i / N) * TAU, t, seed, grow) + Math.random() * 30
+      const px = x + cos[i] * rc, py = y + sin[i] * rc
+      if (onScreen(px, py)) {
+        parts.push({
+          x: px, y: py, vx: (Math.random() - 0.5) * 24, vy: 8 + Math.random() * 26,
+          life: 0, max: 1 + Math.random() * 0.7, size: 1.4 + Math.random() * 2.2, kind: 3, a: 0, va: 0,
+        })
+      }
+    }
+  }
+  const spawn = ice ? spawnIce : spawnFire
+
   const draw = (now) => {
     if (!t0) t0 = now
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016)
     last = now
-    // follow the clip animation's own clock, so the fire sits exactly on the cut
+    // follow the clip animation's own clock, so the effect sits exactly on the cut
     const ms = clock?.currentTime ?? now - t0
     const t = Math.min(1, ms / DURATION)
-    const grow = Math.min(1, t * 14) // the char and flame build up from the first spark
+    const grow = Math.min(1, t * 14) // the rim and front build up from the first moment
     const r = front.at(t)
 
-    // new sparks off the flame, ash off the crumbling edge
-    if (t < cover - 0.12) {
-      for (let n = 0; n < 5 && parts.length < MAX_DOTS; n++) {
-        const i = (Math.random() * N) | 0
-        const rc = r[i] + charWidth((i / N) * TAU, t, seed, grow)
-        const px = x + cos[i] * rc, py = y + sin[i] * rc
-        if (px < -10 || py < -10 || px > innerWidth + 10 || py > innerHeight + 10) continue
-        const sp = 30 + Math.random() * 70
-        parts.push({
-          x: px, y: py, vx: cos[i] * sp + (Math.random() - 0.5) * 40, vy: sin[i] * sp * 0.6 - 50 - Math.random() * 80,
-          life: 0, max: 0.4 + Math.random() * 0.55, size: 0.7 + Math.random() * 1.5, kind: 0, a: 0, va: 0,
-        })
-      }
-      if (Math.random() < 0.6 && parts.length < MAX_DOTS) {
-        const i = (Math.random() * N) | 0
-        const px = x + cos[i] * r[i], py = y + sin[i] * r[i]
-        if (px > -10 && py > -10 && px < innerWidth + 10 && py < innerHeight + 10) {
-          parts.push({
-            x: px, y: py, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 40,
-            life: 0, max: 0.8 + Math.random() * 0.6, size: 2 + Math.random() * 3.5, kind: 1, a: Math.random() * TAU, va: (Math.random() - 0.5) * 8,
-          })
-        }
-      }
-    }
+    if (t < cover - 0.12) spawn(r, t, grow)
     let n = 0
+    const damp = Math.exp(-3 * dt)
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i]
       q.life += dt
       if (q.life > q.max) { parts.splice(i, 1); continue }
       if (q.kind === 0) { q.vx += (Math.random() - 0.5) * 260 * dt; q.vy -= 60 * dt } // sparks rise and dart
-      else { q.vx += (Math.random() - 0.5) * 120 * dt; q.vy -= 18 * dt; q.a += q.va * dt } // ash drifts, turning
+      else if (q.kind === 1) { q.vx += (Math.random() - 0.5) * 120 * dt; q.vy -= 18 * dt; q.a += q.va * dt } // ash drifts, turning
+      else if (q.kind === 2) { q.vx *= damp; q.vy *= damp } // glints barely move
+      else { q.vx += (Math.random() - 0.5) * 70 * dt; q.vy += 14 * dt } // snow sways as it falls
       q.x += q.vx * dt; q.y += q.vy * dt
       const o = n * 6
       dotData[o] = q.x; dotData[o + 1] = q.y
@@ -350,7 +490,7 @@ function fireLayer(front) {
     gl.viewport(0, 0, cv.width, cv.height)
     gl.clear(gl.COLOR_BUFFER_BIT)
     if (t < cover) {
-      gl.useProgram(fire)
+      gl.useProgram(fu.p)
       gl.uniform2f(fu.res, cv.width, cv.height)
       gl.uniform1f(fu.scale, S)
       gl.uniform2f(fu.c, x, y)
@@ -386,27 +526,31 @@ function fireLayer(front) {
   }
 }
 
-
-/** Burns the page away from (x, y); `apply` switches the theme inside the view transition */
-export function burn(x, y, apply) {
-  const front = makeFront(x, y)
-  const fire = fireLayer(front) // null without WebGL2: the page still burns away, just without flames
+/** Eats the old page away from (x, y) with fire or ice; `apply` switches the theme inside the view transition */
+function swap(kind, x, y, apply) {
+  const front = makeFront(x, y, STYLES[kind])
+  const fx = effectLayer(front, kind) // null without WebGL2: the page still clears away, just without the effect
   const ms = Math.round(DURATION * front.cover)
   const vt = document.startViewTransition(() => {
     apply()
-    if (fire) document.body.appendChild(fire.el) // only in the new state: its own group, on top
+    if (fx) document.body.appendChild(fx.el) // only in the new state: its own group, on top
   })
   vt.ready.then(() => {
     const root = document.documentElement
     const anim = root.animate(front.keyframes, {
       duration: ms, easing: 'linear', fill: 'forwards', pseudoElement: '::view-transition-new(root)',
     })
-    if (!fire) return
-    // the fire layer outlives the page by a moment, so the last sparks fade instead of vanishing
+    if (!fx) return
+    // the effect layer outlives the page by a moment, so the last sparks or snow fade instead of vanishing
     root.animate([{ opacity: 1 }, { opacity: 1, offset: ms / (ms + TAIL) }, { opacity: 0 }], {
       duration: ms + TAIL, easing: 'linear', pseudoElement: '::view-transition-new(theme-burn)',
     })
-    fire.start(anim)
+    fx.start(anim)
   }).catch(() => {})
-  vt.finished.finally(() => fire?.stop())
+  vt.finished.finally(() => fx?.stop())
 }
+
+/** To dark: the page catches fire at (x, y) and burns away */
+export const burn = (x, y, apply) => swap('fire', x, y, apply)
+/** To light: the page freezes from (x, y) and the frost clears it away */
+export const freeze = (x, y, apply) => swap('ice', x, y, apply)

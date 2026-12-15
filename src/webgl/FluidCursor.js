@@ -238,7 +238,9 @@ export class FluidCursor {
       premultipliedAlpha: true,
       powerPreference: 'high-performance',
     })
-    if (!gl) return
+    // without a working context the canvas must not stay on the page: a dead
+    // WebGL canvas can paint as a white sheet over the whole site
+    if (!gl) { this.canvas.remove(); return }
     this.gl = gl
 
     try {
@@ -248,8 +250,10 @@ export class FluidCursor {
     } catch (err) {
       console.warn('[FluidCursor] disabled:', err)
       this.gl = null
+      this.canvas.remove()
       return
     }
+    this.canvas.addEventListener('webglcontextlost', () => { this.canvas.style.display = 'none' })
     this.triangle = createFullscreenTriangle(gl)
     gl.disable(gl.DEPTH_TEST)
 

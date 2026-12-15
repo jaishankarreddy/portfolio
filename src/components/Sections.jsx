@@ -117,6 +117,14 @@ const hostOf = (url) => {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' }
 }
 
+/* each screenshot also comes 640 and 1024 wide (public/assets/projects/<slug>/home-<w>.webp) */
+const shotSet = (src) => {
+  const [file, query = ''] = src.split('?')
+  const q = query ? `?${query}` : ''
+  const at = (w) => `${file.replace(/\.webp$/, `-${w}.webp`)}${q} ${w}w`
+  return `${at(640)}, ${at(1024)}, ${file}${q} 1600w`
+}
+
 /* A project as what it is: a website in a plain browser window, shown whole */
 function FilmCard({ proj, index, cardRef }) {
   const g = work.groups[proj.type]
@@ -128,7 +136,17 @@ function FilmCard({ proj, index, cardRef }) {
           <span className="film-dots"><i /><i /><i /></span>
           <span className="film-url">{host || proj.title}</span>
         </div>
-        <img src={proj.image} alt={`${proj.title} website`} draggable="false" loading={index < 3 ? 'eager' : 'lazy'} />
+        <img
+          src={proj.image}
+          srcSet={shotSet(proj.image)}
+          sizes="(max-width: 900px) 78vw, min(40vw, 680px)"
+          width="1600"
+          height="800"
+          alt={`${proj.title} website`}
+          draggable="false"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
       <div className="film-meta">
         <span className="film-no">{String(index + 1).padStart(2, '0')}</span>
@@ -303,6 +321,7 @@ export function Process() {
       <div className="scene-pin process2-pin" ref={pinRef}>
         <div className="tear-shade" ref={shadeRef} aria-hidden="true" />
         <h2 className="heading heading--xl process2-heading">
+          <span className="sr-only">{process.heading}</span>
           <Letters text={process.heading} from={0.0} step={0.008} className="lh-char lh-char--p" />
         </h2>
         <ol className="deck">
@@ -381,7 +400,7 @@ export function Contact() {
   const shadeRef = useRef(null)
 
   // The black receipt page lifts off this one: while its torn edge crosses the
-  // screen the brick sheet underneath rises at half speed and comes out of shade.
+  // screen the page underneath rises at half speed and comes out of shade.
   useEffect(() => {
     const section = sectionRef.current
     const sheet = sheetRef.current
@@ -442,7 +461,7 @@ export function Contact() {
   }
 
   return (
-    <section id="contact" ref={sectionRef} className="contact2" data-view=":scope > *" data-scene="quiet" data-dark="0,1" aria-label="Contact">
+    <section id="contact" ref={sectionRef} className="contact2" data-view=":scope > *" aria-label="Contact">
       <div className="contact2-sheet" ref={sheetRef}>
       {/* Two lines, the second pushed right: one sentence spanning the page */}
       <h2 className="contact2-huge" aria-label={contact.heading}>

@@ -30,8 +30,6 @@ export const store = {
   velocity: 0,
   /** True while a dark scene (or the end section) sits under the header */
   onDark: false,
-  /** True while a [data-light] window (light even in the dark theme) sits under the header */
-  onLight: false,
 }
 
 // ── Scenes: any element with [data-scene] gets --p = progress (0..1) through
@@ -61,11 +59,9 @@ function measureScenes(sy) {
   scenes = [...document.querySelectorAll('[data-scene]')].map((el) => {
     const r = el.getBoundingClientRect()
     const dark = el.dataset.dark ? el.dataset.dark.split(',').map(Number) : null
-    // [data-light="a,b"]: a window that is light in the dark theme (the sand About sheet)
-    const light = el.dataset.light ? el.dataset.light.split(',').map(Number) : null
     // data-scene="quiet": dark-window bookkeeping only, no --p (its CSS never reads it,
     // and writing an inherited variable restyles the whole subtree every frame)
-    return { el, top: r.top + sy, len: Math.max(1, r.height - vh), dark, light, lastP: -1, quiet: el.dataset.scene === 'quiet' }
+    return { el, top: r.top + sy, len: Math.max(1, r.height - vh), dark, lastP: -1, quiet: el.dataset.scene === 'quiet' }
   })
 }
 let velSmooth = 0
@@ -163,7 +159,6 @@ export function updateScroll(y) {
 
   // Scenes: --p is written only when it changes
   let dark = y >= store.endTop - 56
-  let light = false
   for (const sc of scenes) {
     const p = clamp01((y - sc.top) / sc.len)
     if (!sc.quiet && Math.abs(p - sc.lastP) > 0.0002) {
@@ -173,7 +168,6 @@ export function updateScroll(y) {
     // A scene that ends dark stays dark while its pin scrolls away
     const tail = sc.dark && sc.dark[1] >= 1 ? vh : 0
     if (sc.dark && y >= sc.top && y <= sc.top + sc.len + tail && p >= sc.dark[0] && p <= sc.dark[1]) dark = true
-    if (sc.light && y >= sc.top && y <= sc.top + sc.len && p >= sc.light[0] && p <= sc.light[1]) light = true
   }
   for (const v of views) {
     const val = clamp01((y + vh - v.top) / vh)
@@ -184,7 +178,6 @@ export function updateScroll(y) {
     }
   }
   store.onDark = dark
-  store.onLight = light
 
   store.frameTarget = Math.min(TOTAL_FRAMES - 1, Math.max(0, frame))
   store.activeIdx = active

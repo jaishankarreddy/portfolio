@@ -16,16 +16,16 @@
 }
 
 #header.--on-dark #header-logo {
-  color: #ffffff;
+  color: var(--night-ink);
 }
 
 #header.--on-dark #header-right-talk-btn {
-  background: #ffffff;
-  color: #0d0e14;
+  background: var(--night-ink);
+  color: var(--night);
 }
 
 #header.--on-dark .header-right-talk-btn-dot {
-  background: #0d0e14;
+  background: var(--night);
 }
 
 #header.--on-dark #header-right-talk-btn:hover {
@@ -34,14 +34,14 @@
 }
 
 #header.--on-dark #header-right-menu-btn {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--night-ink) 14%, transparent);
+  color: var(--night-ink);
 }
 
 #header.--on-dark #header-right-menu-btn:hover,
 #header.--on-dark #header-right-menu-btn.--opened {
-  background: #ffffff;
-  color: #0d0e14;
+  background: var(--night-ink);
+  color: var(--night);
 }
 
 #header-container {
@@ -87,8 +87,8 @@
   height: 36px;
   padding: 0 18px;
   border-radius: 9999px;
-  background: #000000;
-  color: #ffffff;
+  background: var(--ink);
+  color: var(--paper);
   font-family: var(--f-sans);
   font-size: 13.5px;
   font-weight: 600;
@@ -163,7 +163,7 @@
   width: 4px;
   height: 4px;
   border-radius: 100%;
-  background: #ffffff;
+  background: currentColor;
   transform: translate(-50%, -50%);
 }
 
@@ -188,7 +188,7 @@
   height: 36px;
   padding: 0 14px 0 18px;
   border-radius: 9999px;
-  background: rgba(9, 10, 12, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
   border: none;
   font-family: var(--f-sans);
@@ -212,8 +212,8 @@
 
 #header-right-menu-btn:hover,
 #header-right-menu-btn.--opened {
-  background: #ffffff;
-  color: #000000;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 #header-right-menu-btn-inner {
@@ -279,44 +279,50 @@
   right: 1.5px;
 }
 
-/* ── HUD SIDE RAIL ────────────────────────────────────────── */
-html:not(.is-ready) #header-logo,
+/* ── INTRO — the loader's J. flies into the logo's place (Preloader.jsx):
+   the logo shows the moment it lands; the pills drop in just after. ── */
+html:not(.is-landed) #header-logo { opacity: 0; transition: none; }
+
 html:not(.is-ready) #header-right-talk-btn,
+html:not(.is-ready) #header-theme-btn,
 html:not(.is-ready) #header-right-menu-btn {
   opacity: 0;
   transform: translate3d(0, -18px, 0);
-}
-
-html.is-ready #header-logo {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition:
-    opacity 0.7s var(--ease) 0.12s,
-    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.12s,
-    color 0.3s ease;
 }
 
 html.is-ready #header-right-talk-btn {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 0.65s var(--ease) 0.22s,
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.22s,
-    background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-    padding 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 0.6s var(--ease) 0.7s,
+    transform 0.8s var(--ease) 0.7s,
+    background-color 0.35s var(--ease),
+    height 0.32s var(--ease),
+    padding 0.32s var(--ease);
+}
+
+html.is-ready #header-theme-btn {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 0.6s var(--ease) 0.78s,
+    transform 0.8s var(--ease) 0.78s,
+    background-color 0.35s ease,
+    color 0.35s ease,
+    width 0.32s var(--ease),
+    height 0.32s var(--ease);
 }
 
 html.is-ready #header-right-menu-btn {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 0.65s var(--ease) 0.3s,
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
+    opacity 0.6s var(--ease) 0.86s,
+    transform 0.8s var(--ease) 0.86s,
     background-color 0.35s ease,
     color 0.35s ease,
-    height 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-    padding 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    height 0.32s var(--ease),
+    padding 0.32s var(--ease);
 }
 
 /* ── MENU — one dark panel, big readable links, plain footer ── */
@@ -345,8 +351,9 @@ html.is-ready #header-right-menu-btn {
   width: min(380px, calc(100vw - 28px));
   padding: 14px 28px 26px;
   border-radius: 20px;
-  background: #0c0d10;
-  color: #f4f1ec;
+  background: var(--night);
+  color: var(--night-ink);
+  border: 1px solid var(--night-line);
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.45);
   animation: menu-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -371,9 +378,9 @@ html.is-ready #header-right-menu-btn {
   width: 100%;
   padding: 12px 0;
   border: 0;
-  border-bottom: 1px solid rgba(244, 241, 236, 0.1);
+  border-bottom: 1px solid var(--night-line);
   background: none;
-  color: rgba(244, 241, 236, 0.92);
+  color: var(--night-ink-2);
   font-family: var(--f-sans);
   font-size: 30px;
   font-weight: 600;
@@ -389,7 +396,7 @@ html.is-ready #header-right-menu-btn {
 
 .menu-link:hover,
 .menu-link:focus-visible {
-  color: #ffffff;
+  color: var(--night-ink);
   padding-left: 8px;
 }
 
@@ -407,7 +414,7 @@ html.is-ready #header-right-menu-btn {
 }
 
 .menu-link.is-active {
-  color: var(--red);
+  color: var(--night-ink);
 }
 
 .menu-footer {
@@ -419,11 +426,11 @@ html.is-ready #header-right-menu-btn {
 }
 
 .menu-email {
-  color: #f4f1ec;
+  color: var(--night-ink);
   font-weight: 600;
 }
 
-.menu-email:hover { color: var(--red); }
+.menu-email:hover { opacity: 0.7; }
 
 .menu-socials {
   display: flex;
@@ -431,11 +438,11 @@ html.is-ready #header-right-menu-btn {
 }
 
 .menu-socials a {
-  color: rgba(244, 241, 236, 0.6);
+  color: var(--night-ink-3);
   transition: color 0.25s ease;
 }
 
-.menu-socials a:hover { color: #ffffff; }
+.menu-socials a:hover { color: var(--night-ink); }
 
 @media (max-width: 600px) {
   .menu-overlay {

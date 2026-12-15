@@ -21,16 +21,19 @@ function Words({ text, from, to }) {
  * Odometer: each digit is a strip 0–9 0–9 that rolls up to its value as --q
  * passes --a (two turns, so it visibly spins rather than nudging).
  */
+const DIGITS = '01234567890123456789' // one text node: the column breaks it one digit per line
+
 function Odometer({ value, a }) {
   let k = 0
   return (
-    <span className="odo" aria-label={value}>
+    <span className="odo">
+      <span className="sr-only">{value}</span>
       {[...value].map((ch, i) =>
         /\d/.test(ch) ? (
           <span key={i} className="odo-d" aria-hidden="true">
             <span className="odo-sizer">{ch}</span>
             <span className="odo-col" style={{ '--t': Number(ch) + 10, '--a': (a + k++ * 0.04).toFixed(3) }}>
-              {Array.from({ length: 20 }, (_, d) => <span key={d}>{d % 10}</span>)}
+              {DIGITS}
             </span>
           </span>
         ) : (
@@ -358,7 +361,6 @@ export default function Hero() {
         className="stack"
         data-scene="quiet"
         data-dark={UNDER_ABOUT}
-        data-light={UNDER_ABOUT}
         aria-label={`${profile.name} — ${profile.role}`}
       >
         {/* where the menu lands: About in place with its copy read in */}

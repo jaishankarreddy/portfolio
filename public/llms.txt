@@ -1,0 +1,25 @@
+# Jaishankar Reddy — Full Stack Developer
+
+> Portfolio of Jaishankar Reddy, a full stack developer in Bengaluru, India. He builds complete web products — Angular, React and Next.js on the frontend, Node.js and Express behind them — then makes them fast, findable and live, from the API to the deploy.
+
+The site is a single page; its sections are About, Skills, Work, Process, Experience, Services and Contact.
+
+## Contact
+
+- [GitHub](https://github.com/jaishankarreddy): code and side projects
+- [LinkedIn](https://www.linkedin.com/in/jaishankar-reddy-v-9a65ab314/): experience and background
+
+## Selected work
+
+- [Shri Ram Global School](https://srgsbangalore.com/): school website and admissions (Angular, Tailwind)
+- [Varnika Insights](https://www.varnikainsights.com/): talent management firm (Next.js, TypeScript)
+- [DHI Innovations](https://dhiinnovations.com/): managed workspaces and coworking
+- [Campus Consulting](https://www.campusconsulting.in/): study-abroad consultancy (Next.js, Tailwind, Sanity)
+- [Ayra Cars](https://ayracars.in/): pre-owned cars and bikes marketplace (Angular, Node.js, MongoDB)
+- [Republic Fitness](https://republicfitness.in/): strength and conditioning gym (Next.js, Sanity, Tailwind)
+
+## Concepts
+
+- [Prism Design House](https://prism-design.your-site.workers.dev/): interior design studio
+- [Kodak Smile Photo Express](https://kodak-smile-photo-express.your-site.workers.dev/): wedding and portrait photography
+- [Tiny Pictures](https://tiny-pictures-studio.your-site.workers.dev/): newborn and kids photo studio

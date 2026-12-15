@@ -147,11 +147,11 @@ void main() {
     return;
   }
 
-  vec3 baseColor = vec3(0.92, 0.88, 0.83);
+  vec3 baseColor = vec3(0.953, 0.949, 0.937);
   if (u_hasSceneTexture > 0.5) {
     // Refract and blur underlying scene canvas pixels; composite transparent Hero cutout backdrop
     // against warm studio cream instead of sampling (0,0,0,0) black pixels.
-    vec3 fallbackBg = vec3(0.92, 0.88, 0.83);
+    vec3 fallbackBg = vec3(0.953, 0.949, 0.937);
     vec3 refracted = vec3(0.0);
     vec2 stepUv = refractionVec / 6.0;
     vec2 uvR = v_uv + refractionVec * 1.15;
@@ -175,7 +175,7 @@ void main() {
   float rimFactor = clamp(length(vec2(gradX, gradY)) * 8.5 + max(abs(vel.x), abs(vel.y)) * 7.5, 0.0, 1.0);
 
   // Clean pastel pearl glow matching the warm editorial backdrop (no dark muddy blotches)
-  vec3 softPearl = mix(baseColor, vec3(0.96, 0.94, 0.93), smoothstep(0.02, 0.48, weight) * 0.45);
+  vec3 softPearl = mix(baseColor, vec3(0.985, 0.984, 0.98), smoothstep(0.02, 0.48, weight) * 0.45);
   vec3 pastelTint = softPearl + prism * (0.065 * u_shade * rimFactor);
   vec3 finalRgb = clamp(pastelTint, vec3(0.0), vec3(1.0));
 

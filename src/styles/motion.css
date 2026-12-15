@@ -11,12 +11,6 @@
 
 .anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
 
-/* Film grain over everything (static SVG noise, no animation) */
-.grain {
-  position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0.05; /* no blend mode: a full-screen blend repaints every frame */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 .scene { position: relative; z-index: 6; }
 .scene-pin {
   position: sticky; top: 0;
@@ -40,17 +34,17 @@
 .odo-sizer { visibility: hidden; display: block; line-height: 1; } /* the final digit sets the slot width */
 .odo-col {
   position: absolute; left: 50%; top: 0; text-align: center;
+  width: min-content; word-break: break-all; line-height: 1;
   --r: clamp(0, calc((var(--q, 0) - var(--a, 0)) * 6), 1);
   --e: calc(1 - (1 - var(--r)) * (1 - var(--r)) * (1 - var(--r)));
   transform: translate3d(-50%, calc(var(--t) * -1em * var(--e)), 0);
 }
-.odo-col > span { display: block; height: 1em; line-height: 1; }
 
 /* ── WORK PORTAL — dive through the "o" ─────────────────────── */
 .portal {
   position: relative; z-index: 8;
   height: 220vh;
-  background: #0a0a0a; color: var(--sand);
+  background: var(--night); color: var(--night-ink);
 }
 .portal-word { position: absolute; inset: 0; display: grid; place-items: center; }
 .portal-text {
@@ -71,11 +65,11 @@
 /* Work's pin reaches the top exactly as the portal dive turns the screen black
    (portal 220vh, dive done ~47vh in): it sits over the dive's tail, invisible,
    then appears already in place — no panel rising, no gap. */
-.work2 { position: relative; z-index: 9; margin-top: -170vh; color: var(--sand); pointer-events: none; }
+.work2 { position: relative; z-index: 9; margin-top: -170vh; color: var(--night-ink); pointer-events: none; }
 .work2.is-landed { pointer-events: auto; }
 .work2-stage {
   position: absolute; inset: 0; overflow: hidden;
-  background: #0a0a0a;
+  background: var(--night);
   display: flex; align-items: center;
   opacity: 0; transition: opacity 0.3s ease;
 }
@@ -85,7 +79,7 @@
   position: absolute; left: 0; bottom: 0; will-change: transform;
   font-family: var(--f-display); font-weight: 600;
   font-size: min(15vw, 26vh); line-height: 1; letter-spacing: -0.04em; white-space: nowrap;
-  color: transparent; -webkit-text-stroke: 1px rgba(230, 218, 206, 0.12);
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--night-ink) 11%, transparent);
   pointer-events: none; user-select: none;
 }
 .work2-track {
@@ -97,8 +91,8 @@
   will-change: transform;
 }
 .work2-intro { flex: none; width: min(40vw, 620px); }
-.work2-heading { font-size: clamp(64px, 10vw, 176px); line-height: 0.88; letter-spacing: -0.035em; color: var(--sand); }
-.work2-sub { margin-top: 28px; max-width: 32ch; font-size: 16px; line-height: 1.55; color: rgba(230, 218, 206, 0.6); }
+.work2-heading { font-size: clamp(64px, 10vw, 176px); line-height: 0.88; letter-spacing: -0.035em; color: var(--night-ink); }
+.work2-sub { margin-top: 28px; max-width: 32ch; font-size: 16px; line-height: 1.55; color: var(--night-ink-2); }
 /* landing: the title rises out of the dark, then the first windows come up */
 .work2-heading, .work2-sub, .film-window, .film-meta {
   opacity: 0; translate: 0 40px;
@@ -108,32 +102,32 @@
 .film-window { transition-delay: 0.2s; }
 .film-meta { transition-delay: 0.32s; }
 .work2.is-landed :is(.work2-heading, .work2-sub, .film-window, .film-meta) { opacity: 1; translate: 0 0; }
-.film-card { flex: none; display: block; width: var(--card-w); color: var(--sand); will-change: transform; }
+.film-card { flex: none; display: block; width: var(--card-w); color: var(--night-ink); will-change: transform; }
 /* each project is a plain browser window with the whole screenshot (2:1, uncropped) */
 .film-window {
-  border-radius: 12px; overflow: hidden; background: #1a1a1d;
+  border-radius: 12px; overflow: hidden; background: var(--night-2);
   box-shadow: 0 40px 80px -34px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.09);
 }
-.film-bar { display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 12px; background: #1f1f23; }
+.film-bar { display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 12px; background: color-mix(in srgb, var(--night-2) 94%, #fff); }
 .film-dots { display: flex; gap: 5px; }
-.film-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(230, 218, 206, 0.22); }
+.film-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--night-ink) 24%, transparent); }
 .film-url {
   flex: 1; max-width: 60%; margin: 0 auto; transform: translateX(-24px);
   padding: 3px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.06);
-  font-size: 11.5px; color: rgba(230, 218, 206, 0.6); text-align: center;
+  font-size: 11.5px; color: var(--night-ink-2); text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.film-window img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; background: #26262a; }
+.film-window img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; background: var(--night-2); }
 .film-meta {
   margin-top: 22px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: start;
-  padding-top: 18px; border-top: 1px solid rgba(230, 218, 206, 0.14);
+  padding-top: 18px; border-top: 1px solid var(--night-line);
 }
-.film-no { font-family: var(--f-display); font-weight: 600; font-size: 15px; line-height: 1.9; color: rgba(230, 218, 206, 0.45); }
+.film-no { font-family: var(--f-display); font-weight: 600; font-size: 15px; line-height: 1.9; color: var(--night-ink-3); }
 .film-title { font-family: var(--f-display); font-weight: 600; font-size: clamp(24px, 2.2vw, 36px); letter-spacing: -0.02em; line-height: 1.05; }
-.film-kind { margin-top: 8px; font-size: 14px; color: rgba(230, 218, 206, 0.58); }
+.film-kind { margin-top: 8px; font-size: 14px; color: var(--night-ink-2); }
 .film-visit {
-  align-self: center; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--sand);
-  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; padding-bottom: 3px;
+  align-self: center; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--night-ink);
+  background: linear-gradient(var(--red), var(--red)) 0 100% / 0 1.5px no-repeat; padding-bottom: 3px;
   transition: background-size 0.4s var(--ease-intro);
 }
 .film-card:hover .film-window, .film-card:focus-visible .film-window { translate: 0 -8px; transition-delay: 0s; }
@@ -178,17 +172,17 @@
 }
 .deck-face--back {
   transform: rotateY(180deg);
-  background: #0a0a0a; color: var(--sand);
+  background: var(--night); color: var(--night-ink);
   display: grid; place-items: center; overflow: hidden;
 }
 .deck-back-word {
   font-family: var(--f-display); font-weight: 600; font-size: calc(var(--cw) * 0.3);
-  letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1px rgba(230, 218, 206, 0.5);
+  letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--night-ink) 45%, transparent);
   transform: rotate(-90deg); white-space: nowrap;
 }
-.deck-back-star { position: absolute; right: 16px; bottom: 12px; font-family: var(--f-display); font-weight: 600; font-size: 22px; line-height: 1; color: rgba(230, 218, 206, 0.55); }
+.deck-back-star { position: absolute; right: 16px; bottom: 12px; font-family: var(--f-display); font-weight: 600; font-size: 22px; line-height: 1; color: var(--night-ink-3); }
 .deck-face--front {
-  background: #f7f2eb; border: 1px solid rgba(0, 0, 0, 0.06);
+  background: var(--paper-2); border: 1px solid var(--line);
   padding: calc(var(--cw) * 0.09);
   display: flex; flex-direction: column;
 }
@@ -219,13 +213,13 @@
 .exp2-year {
   position: absolute; right: -2vw; bottom: -8vh; z-index: -1;
   font-family: var(--f-display); font-weight: 600; font-size: 34vw; line-height: 0.8; letter-spacing: -0.04em;
-  color: transparent; -webkit-text-stroke: 1px rgba(9, 10, 12, 0.12);
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--ink) 11%, transparent);
   transform: translateY(calc((0.5 - var(--p, 0)) * 30vh));
   pointer-events: none; user-select: none;
 }
 .exp2-head { --q: calc(var(--v, 0) * 1.25 - 0.1); }
 .exp2-meta { display: flex; flex-wrap: wrap; gap: 18px; align-items: baseline; font-size: 14px; color: var(--ink-2); }
-.exp2-period { color: var(--red); font-weight: 600; }
+.exp2-period { color: var(--ink-2); font-weight: 500; }
 .exp2-role { font-size: clamp(44px, 7.2vw, 124px); line-height: 0.92; letter-spacing: -0.035em; margin: 6px 0 24px; }
 /* The old title, struck out in red pen once the pin settles */
 .exp2-was {
@@ -263,7 +257,7 @@
 .exp2-dot {
   position: absolute; left: -36px; top: 28px; width: 14px; height: 14px; border-radius: 50%;
   border: 2px solid var(--ink);
-  background: color-mix(in srgb, var(--red) calc(var(--r) * 100%), var(--paper));
+  background: color-mix(in srgb, var(--ink) calc(var(--r) * 100%), var(--paper));
   transform: scale(var(--r));
 }
 
@@ -311,7 +305,7 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 .cursor-tag { z-index: 131; }
 .cursor-tag span {
   position: absolute; left: 16px; top: 16px; display: block; white-space: nowrap;
-  padding: 5px 10px 6px; border-radius: 99px; background: var(--ink, #111); color: var(--sand);
+  padding: 5px 10px 6px; border-radius: 99px; background: var(--ink); color: var(--paper);
   font-size: 12px; font-weight: 600; letter-spacing: 0.01em; line-height: 1;
   opacity: 0; transform: translate(-4px, -4px) scale(0.85); transform-origin: 0 0;
   transition: opacity 0.2s ease, transform 0.35s var(--ease);
@@ -350,20 +344,3 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
   font-size: 13px; color: var(--ink-2);
 }
 .contact2-foot .text-btn { margin-left: auto; }
-
-/* ── CONTACT — the one deep brick chapter; every light section stays on the same sand paper.
-   Its ink vars flip here, so text, lines and fields inside follow. */
-.contact2 {
-  --paper: #2b100b;
-  --ink: #e6dace;
-  --ink-2: rgba(230, 218, 206, 0.72);
-  --ink-3: rgba(230, 218, 206, 0.5);
-  --line: rgba(230, 218, 206, 0.14);
-  --line-strong: rgba(230, 218, 206, 0.3);
-  color: var(--ink);
-}
-.contact2 .field input, .contact2 .field textarea { color: var(--ink); }
-.contact2 .email-link:hover, .contact2 .socials a:hover { color: #fff; }
-.contact2 .submit-btn { color: #2b100b; }
-.contact2 .submit-btn:hover { background: var(--red); color: #fff; }
-.contact2 ::selection { background: var(--red); color: #fff; }

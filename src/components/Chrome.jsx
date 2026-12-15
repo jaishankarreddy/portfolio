@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { scrollToId, subscribe } from '../scrollStore'
 import MenuOverlay from './MenuOverlay'
-import { getTheme, toggleTheme } from '../theme'
+import { getTheme, toggleTheme, warmBurn } from '../theme'
 
 export default function Chrome() {
   const [activeIdx, setActiveIdx] = useState(0)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [onDarkEnd, setOnDarkEnd] = useState(false)
-  const [onLight, setOnLight] = useState(false)
 
   // Driven by the scroll store (runs only when the scroll position changes);
   // React bails out of identical primitive state, so this rarely re-renders.
@@ -18,7 +17,6 @@ export default function Chrome() {
         setActiveIdx(s.activeIdx)
         setIsScrolled(s.scrollY > 32)
         setOnDarkEnd(s.onDark)
-        setOnLight(s.onLight)
       }),
     [],
   )
@@ -39,8 +37,8 @@ export default function Chrome() {
   const headerClasses = [
     isMenuOpen ? '--menu-opened' : '',
     isScrolled ? '--scrolled' : '',
-    // dark theme: light chrome everywhere except over a sheet that stays light
-    (theme === 'dark' ? !onLight : onDarkEnd) ? '--on-dark' : ''
+    // light chrome over the night sheets, and everywhere in the dark theme
+    theme === 'dark' || onDarkEnd ? '--on-dark' : ''
   ].filter(Boolean).join(' ')
 
   return (
@@ -50,13 +48,13 @@ export default function Chrome() {
           <a
             id="header-logo"
             href="#hero"
-            aria-label="Jaishankar Reddy — back to top"
             onClick={(e) => {
               e.preventDefault()
               scrollToId('hero')
             }}
           >
-            J<span className="header-logo-dot" aria-hidden="true">.</span>
+            <span aria-hidden="true">J<span className="header-logo-dot">.</span></span>
+            <span className="sr-only">Jaishankar Reddy, back to top</span>
           </a>
           <div id="header-right">
             <a
@@ -91,6 +89,9 @@ export default function Chrome() {
               type="button"
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
               aria-pressed={theme === 'dark'}
+              onPointerEnter={warmBurn}
+              onPointerDown={warmBurn}
+              onFocus={warmBurn}
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect()
                 toggleTheme(r.left + r.width / 2, r.top + r.height / 2)

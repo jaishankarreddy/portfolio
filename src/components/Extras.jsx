@@ -13,7 +13,7 @@ function Burst({ children }) {
   }
   return (
     <svg viewBox="-10 -10 220 220" className="stk-svg">
-      <polygon points={pts.join(' ')} fill="#090a0c" stroke="#fff" strokeWidth="12" strokeLinejoin="round" />
+      <polygon points={pts.join(' ')} fill="#0d0d0e" stroke="#fff" strokeWidth="12" strokeLinejoin="round" />
       <text x="100" y="94" className="stk-burst-text">{children[0]}</text>
       <text x="100" y="124" className="stk-burst-text">{children[1]}</text>
     </svg>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import Chrome from './components/Chrome'
@@ -15,35 +15,29 @@ import {
 import Preloader from './components/Preloader'
 import ScrollRail from './components/ScrollRail'
 import { initScrollStore, scrollToId, store, updateScroll } from './scrollStore'
-import { work } from './content'
-import { FluidCursor } from './webgl/FluidCursor'
 import { initMagneticHover } from './utils/magneticHover'
 
-/** Preloader progress: display font + the first project screenshots */
-function trackLoading() {
-  const jobs = [
-    document.fonts?.load('600 200px "Clash Display"').catch(() => {}) ?? Promise.resolve(),
-    document.fonts?.ready ?? Promise.resolve(),
-    ...work.projects.slice(0, 4).map(
-      (p) =>
-        new Promise((res) => {
-          const img = new Image()
-          img.onload = img.onerror = res
-          img.src = p.image
-        }),
-    ),
-  ]
-  let done = 0
-  store.loadProgress = 0
-  jobs.forEach((j) => j.then(() => (store.loadProgress = ++done / jobs.length)))
-}
+// Below the fold, mounted one at a time in idle moments after the first paint
+// (the loader covers the page meanwhile), so the start-up work never lands as
+// one long block. The loader waits for the last one (store.staged).
+const LATER = [WorkPortal, Work, Process, Experience, StickerWall, Receipt, Contact]
+const idle = window.requestIdleCallback
+  ? (fn) => { const id = requestIdleCallback(fn, { timeout: 250 }); return () => cancelIdleCallback(id) }
+  : (fn) => { const id = setTimeout(fn, 16); return () => clearTimeout(id) }
+let stagedDone
+store.staged = new Promise((res) => (stagedDone = res))
 
 export default function App() {
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    if (shown >= LATER.length) { stagedDone(); return }
+    return idle(() => setShown((n) => n + 1))
+  }, [shown])
+
 
   useEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
-    trackLoading()
 
     // In-page links scroll smoothly and leave the address bar clean (no #contact)
     if (location.hash) history.replaceState(null, '', location.pathname + location.search)
@@ -79,20 +73,36 @@ export default function App() {
     }
     raf = requestAnimationFrame(loop)
 
-    // one fluid trail over the whole site: above every section, under the header and cursor
+    // one fluid trail over the whole site: above every section, under the header and
+    // cursor. Its shaders compile on the first pointer move, not during the page load.
     const fluidWrap = document.querySelector('.fluid-cursor-wrap')
-    const fluid = !reduced && fluidWrap ? new FluidCursor(fluidWrap, {
-      isDark: () => store.onDark || document.documentElement.dataset.theme === 'dark',
-    }) : null
-    const cleanupMagnetic = initMagneticHover('#header-right-talk-btn, #header-right-menu-btn, .submit-btn')
+    let fluid = null, gone = false
+    const startFluid = (e) => {
+      window.removeEventListener('pointermove', startFluid)
+      import('./webgl/FluidCursor').then(({ FluidCursor }) => {
+        if (gone) return
+        fluid = new FluidCursor(fluidWrap, {
+          isDark: () => store.onDark || document.documentElement.dataset.theme === 'dark',
+        })
+        fluid.onPointerMove?.(e)
+      })
+    }
+    if (!reduced && fluidWrap) window.addEventListener('pointermove', startFluid, { passive: true })
+    const cleanupMagnetic = initMagneticHover('#header-right-talk-btn, #header-right-menu-btn')
+    // the contact button mounts with the later sections
+    let cleanupSubmit = null
+    store.staged.then(() => { if (!gone) cleanupSubmit = initMagneticHover('.submit-btn') })
 
     return () => {
       cancelAnimationFrame(raf)
       lenis?.destroy()
       store.lenis = null
       cleanupStore()
+      gone = true
+      window.removeEventListener('pointermove', startFluid)
       fluid?.destroy?.()
       cleanupMagnetic?.()
+      cleanupSubmit?.()
       document.removeEventListener('click', onAnchor)
     }
   }, [])
@@ -104,7 +114,6 @@ export default function App() {
 
       <div className="fluid-cursor-wrap" aria-hidden="true" />
       <div className="paper" aria-hidden="true" />
-      <div className="grain" aria-hidden="true" />
 
       <Chrome />
       <CursorLabel />
@@ -112,13 +121,7 @@ export default function App() {
 
       <main>
         <Hero />
-        <WorkPortal />
-        <Work />
-        <Process />
-        <Experience />
-        <StickerWall />
-        <Receipt />
-        <Contact />
+        {LATER.slice(0, shown).map((Section, i) => <Section key={i} />)}
       </main>
     </>
   )

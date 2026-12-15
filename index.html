@@ -5,31 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Jaishankar Reddy — Full Stack Developer</title>
     <meta name="description" content="Jaishankar Reddy is a full stack developer in Bengaluru building scalable backends and interactive, motion-rich frontends." />
-    <meta name="theme-color" content="#e9e2d9" />
+    <meta name="theme-color" content="#f3f2ef" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Jaishankar Reddy — Full Stack Developer" />
     <meta property="og:description" content="Scalable backends, interactive frontends. Scroll through the portfolio." />
     <meta property="og:image" content="/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Jaishankar Reddy — the name cut out of sand-coloured paper" />
+    <meta property="og:image:alt" content="Jaishankar Reddy — Full Stack Developer" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Jaishankar Reddy — Full Stack Developer" />
     <meta name="twitter:image" content="/og.jpg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script>
-      try {
-        var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-        document.documentElement.dataset.theme = t
-        if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#171513')
-      } catch (e) {}
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@1&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/clash-display-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-var.woff2" as="font" type="font/woff2" crossorigin />
+    <script>try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name="theme-color"]').setAttribute('content','#121213')}catch(e){}</script>
+    <!-- the loader paints with the HTML, before the app's CSS and JS arrive -->
+    <style>
+      @font-face{font-family:'Clash Loader';src:url(/fonts/clash-display-var.woff2) format('woff2');font-weight:200 700;font-display:block}
+      html{background:#f3f2ef}html[data-theme=dark]{background:#121213}
+      .pl{position:fixed;inset:0;z-index:250;display:grid;place-items:center;color:#f1f0ec;pointer-events:none}
+      .pl-sheet{position:absolute;inset:0;background:#0d0d0e}
+      [data-theme=dark] .pl-sheet{background:#080809}
+      .pl-sheet::after{content:'';position:absolute;left:-6%;right:-6%;top:calc(100% - 1px);height:18vh;background:inherit;border-radius:0 0 50% 50%/0 0 100% 100%;transform:scaleY(0);transform-origin:50% 0}
+      .pl-mark{position:relative;display:inline-flex;font:600 clamp(140px,24vh,260px)/1 'Clash Loader',sans-serif;letter-spacing:-.04em;transform-origin:0 0;user-select:none}
+      .pl-j{position:relative}
+      .pl-line{color:transparent;-webkit-text-stroke:1.5px rgba(241,240,236,.3)}
+      .pl-fill{position:absolute;left:0;top:0;clip-path:inset(calc(.83em - var(--l,0) * .7em) 0 0 0)}
+      html:not(.pl-js) .pl-fill{animation:pl-wait 4s cubic-bezier(.2,.7,.3,1) forwards}
+      @keyframes pl-wait{from{clip-path:inset(.83em 0 0 0)}to{clip-path:inset(.6em 0 0 0)}}
+      .pl-dot{color:#c8371f;opacity:0;transform:translateY(-.75em)}
+      [data-theme=dark] .pl-dot{color:#e0543a}
+      .pl.is-set .pl-dot,.pl.is-out .pl-dot{opacity:1;transform:none;transition:transform .6s cubic-bezier(.34,1.5,.6,1),opacity .15s}
+      .pl.is-out .pl-sheet{transform:translate3d(0,calc(-100% - 18vh),0);transition:transform 1.1s cubic-bezier(.76,0,.24,1) .1s}
+      .pl.is-out .pl-sheet::after{animation:pl-bulge 1.1s cubic-bezier(.76,0,.24,1) .1s both}
+      @keyframes pl-bulge{0%{transform:scaleY(0)}40%{transform:scaleY(1)}100%{transform:scaleY(.15)}}
+      .pl.is-fade{opacity:0;transition:opacity .5s ease}
+      @media (prefers-reduced-motion:reduce){html:not(.pl-js) .pl-fill{animation:none}.pl-dot{transform:none}}
+    </style>
   </head>
   <body>
+    <div id="pl" class="pl" aria-hidden="true">
+      <div class="pl-sheet"></div>
+      <div class="pl-mark"><span class="pl-j"><span class="pl-line">J</span><span class="pl-fill">J</span></span><span class="pl-dot">.</span></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

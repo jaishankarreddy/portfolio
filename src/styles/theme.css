@@ -1,34 +1,32 @@
 /* ── DARK THEME ───────────────────────────────────────────────
-   The palette flips at the variables: warm charcoal paper, sand ink.
-   The sections that were already black (portal, work, receipt, menu,
-   loader) stay a deeper black, so they still read as "going under".
-   Below the palette: only the spots that hard-coded a light colour. */
+   The same gallery at night: a neutral charcoal page, soft white ink.
+   The night sheets (About, Work, the receipt, the menu, the loader) go a
+   shade deeper, so they still read as going under — nothing flips light.
+   Below the palette: only the spots that hard-code a light colour. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #171513;
-  --ink: #ebe3d8;
-  --ink-2: #b3aba1;
-  --ink-3: #847d74;
-  --line: rgba(235, 227, 216, 0.1);
-  --line-strong: rgba(235, 227, 216, 0.22);
-  --red: #d24f37;
-}
+  --paper: #121213;
+  --paper-2: #1b1b1d;
+  --ink: #edece8;
+  --ink-2: #a8a7a2;
+  --ink-3: #87867f;
+  --line: rgba(237, 236, 232, 0.1);
+  --line-strong: rgba(237, 236, 232, 0.2);
 
-/* Over a sheet that stays light in the dark theme (the sand About), the
-   header borrows the light palette so its pills keep their contrast */
-:root[data-theme='dark'] #header:not(.--on-dark) {
-  --paper: #e9e2d9;
-  --ink: #090a0c;
-  --ink-2: #3e444c;
-  --ink-3: #737c87;
-  --line: rgba(0, 0, 0, 0.1);
-  --line-strong: rgba(0, 0, 0, 0.22);
+  --night: #080809;
+  --night-2: #161618;
+  --night-ink: #edece8;
+  --night-ink-2: rgba(237, 236, 232, 0.7);
+  --night-ink-3: rgba(237, 236, 232, 0.56);
+  --night-line: rgba(237, 236, 232, 0.12);
+
+  --red: #e0543a;
 }
 
 /* theme switch: the old page burns away from the toggle (theme.js) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-/* the old page sits on top and loses paper; every lobe cuts its own hole */
-::view-transition-old(root) { z-index: 1; mask-composite: intersect; -webkit-mask-composite: source-in; }
+/* the new theme sits on top, shown only through the burnt hole (a clip-path theme.js animates) */
+::view-transition-new(root) { z-index: 1; clip-path: inset(100%); }
 .theme-burn {
   position: fixed; inset: 0; width: 100vw; height: 100vh;
   pointer-events: none; z-index: 9999;
@@ -41,57 +39,25 @@
 #header-theme-btn {
   position: relative; display: grid; place-items: center;
   width: 36px; height: 36px; padding: 0; border: none; border-radius: 50%;
-  background: rgba(9, 10, 12, 0.07); color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink);
   cursor: pointer;
   transition: background-color 0.35s ease, color 0.35s ease, width 0.32s var(--ease), height 0.32s var(--ease);
 }
 #header.--scrolled #header-theme-btn { width: 33px; height: 33px; }
-#header-theme-btn:hover { background: #fff; color: #000; }
+#header-theme-btn:hover { background: var(--ink); color: var(--paper); }
 #header-theme-btn svg { width: 16px; height: 16px; display: block; transition: transform 0.6s cubic-bezier(0.34, 1.5, 0.5, 1); }
 :root[data-theme='dark'] #header-theme-btn svg { transform: rotate(180deg); }
-#header.--on-dark #header-theme-btn { background: rgba(255, 255, 255, 0.16); color: #fff; }
-#header.--on-dark #header-theme-btn:hover { background: #fff; color: #0d0e14; }
+#header.--on-dark #header-theme-btn { background: color-mix(in srgb, var(--night-ink) 14%, transparent); color: var(--night-ink); }
+#header.--on-dark #header-theme-btn:hover { background: var(--night-ink); color: var(--night); }
 
-/* ── Hard-coded light surfaces ── */
-[data-theme='dark'] .skip-link,
-[data-theme='dark'] .submit-btn:hover,
-[data-theme='dark'] .work-group.is-current { color: var(--paper); }
-[data-theme='dark'] .cursor-tag span { color: var(--paper); }
-
-[data-theme='dark'] .panel,
-[data-theme='dark'] .work-groups {
-  background: rgba(255, 255, 255, 0.045);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.6);
+/* ── Night surfaces in the dark theme: a hairline where a deeper sheet meets the page ── */
+[data-theme='dark'] .sheet--about {
+  box-shadow: 0 -1px 0 rgba(237, 236, 232, 0.08), 0 -24px 48px -16px rgba(0, 0, 0, 0.7), var(--band);
 }
-[data-theme='dark'] .skill-icon { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.08); }
-[data-theme='dark'] .orbit-badge { background: rgba(23, 21, 19, 0.85); }
-[data-theme='dark'] .work-group-count { background: rgba(255, 255, 255, 0.08); }
-[data-theme='dark'] .work-group.is-current .work-group-count { background: rgba(0, 0, 0, 0.14); }
-[data-theme='dark'] .hero-scroll-line { background: rgba(255, 255, 255, 0.18); }
+[data-theme='dark'] .skl { box-shadow: 0 -1px 0 rgba(237, 236, 232, 0.08), 0 -24px 48px -16px rgba(0, 0, 0, 0.7); }
+[data-theme='dark'] .deck-face { box-shadow: 0 0 0 1px rgba(237, 236, 232, 0.07), 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
 
-
-/* Process deck: card faces turn charcoal; backs stay black */
-[data-theme='dark'] .deck-face--front { background: #24211e; border-color: rgba(255, 255, 255, 0.06); }
-[data-theme='dark'] .deck-face { box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
-[data-theme='dark'] .deck-face--back { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
-
-[data-theme='dark'] .exp2-year { -webkit-text-stroke-color: rgba(235, 227, 216, 0.12); }
-
-
-[data-theme='dark'] .grain { opacity: 0.035; }
-
-@media (max-width: 900px) {
-  [data-theme='dark'] .work-head,
-  [data-theme='dark'] .contact-intro,
-  [data-theme='dark'] .chapter--right .chapter-body,
-  [data-theme='dark'] .chapter--left .chapter-body:not(:has(.panel)) {
-    background: rgba(23, 21, 19, 0.78); border-color: rgba(255, 255, 255, 0.08);
-  }
-}
-
-/* Stickers are printed objects: their ink doesn't flip with the page */
-[data-theme='dark'] .stk-key kbd, [data-theme='dark'] .stk-holo { color: #090a0c; }
-[data-theme='dark'] .stk-key b { color: #3e444c; }
-/* Same for the receipt: cream paper keeps dark ink (text, total, barcode) */
-[data-theme='dark'] .receipt { --ink: #090a0c; }
+/* Stickers and the receipt are printed objects: their ink doesn't flip with the page */
+[data-theme='dark'] .stk-key kbd, [data-theme='dark'] .stk-holo { color: #0d0d0e; }
+[data-theme='dark'] .stk-key b { color: #48484d; }
+[data-theme='dark'] .receipt { --ink: #0d0d0e; }

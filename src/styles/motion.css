@@ -117,7 +117,8 @@
   font-size: 11.5px; color: var(--night-ink-2); text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.film-window img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; background: var(--night-2); }
+/* height:auto beats the width/height attributes (kept for the reserved 2:1 box), or the shot renders 800px tall */
+.film-window img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; background: var(--night-2); }
 .film-meta {
   margin-top: 22px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: start;
   padding-top: 18px; border-top: 1px solid var(--night-line);
